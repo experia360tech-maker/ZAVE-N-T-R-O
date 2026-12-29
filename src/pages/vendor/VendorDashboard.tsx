@@ -12,14 +12,14 @@ import { addToast } from '@/store/slices/uiSlice';
 import { setStore, signOutUser } from '@/store/slices/authSlice';
 import type { Brand, Category, Product } from '@/types/database';
 
-type VendorTab = 'overview' | 'store' | 'products' | 'orders' | 'reviews' | 'earnings' | 'settings';
+export type VendorTab = 'overview' | 'store' | 'products' | 'orders' | 'reviews' | 'earnings' | 'settings';
 
-export function VendorDashboard() {
+export function VendorDashboard({ initialTab = 'overview' }: { initialTab?: VendorTab }) {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const { user, profile, vendor, store } = useSelector((s: RootState) => s.auth);
 
-  const [tab, setTab] = useState<VendorTab>('overview');
+  const [tab, setTab] = useState<VendorTab>(initialTab);
   const [dashboardRange, setDashboardRange] = useState('30d');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
@@ -348,10 +348,10 @@ export function VendorDashboard() {
   };
 
   const navItems: { key: VendorTab; label: string; icon: any }[] = [
-    { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { key: 'overview', label: 'Dashboard', icon: LayoutDashboard },
     { key: 'store', label: 'Store Management', icon: StoreIcon },
     { key: 'products', label: 'Products & Inventory', icon: Package },
-    { key: 'orders', label: 'Orders & Fulfillment', icon: ShoppingBag },
+    { key: 'orders', label: 'Orders & Returns', icon: ShoppingBag },
     { key: 'reviews', label: 'Customer Reviews', icon: Star },
     { key: 'earnings', label: 'Earnings & Payouts', icon: Wallet },
     { key: 'settings', label: 'Vendor Settings', icon: Settings },
@@ -372,7 +372,11 @@ export function VendorDashboard() {
             {navItems.map((item) => (
               <button
                 key={item.key}
-                onClick={() => setTab(item.key)}
+                onClick={() => {
+                  setTab(item.key);
+                  const routes: Record<VendorTab, string> = { overview: '/vendor/dashboard', store: '/vendor/store', products: '/vendor/products', orders: '/vendor/orders', reviews: '/vendor/reviews', earnings: '/vendor/earnings', settings: '/vendor/settings' };
+                  navigate(routes[item.key]);
+                }}
                 className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                   tab === item.key ? 'bg-[#123C3A] text-white' : 'text-[#202B2A] hover:bg-[#F7F4ED]'
                 }`}
@@ -381,6 +385,7 @@ export function VendorDashboard() {
                 {item.label}
               </button>
             ))}
+            <Link to="/vendor/notifications" className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#202B2A] hover:bg-[#F7F4ED]"><Package className="h-4 w-4" /> Notifications</Link>
             <button
               onClick={() => {
                 dispatch(signOutUser());
@@ -430,6 +435,10 @@ export function VendorDashboard() {
                 <div className="card-surface p-4 text-sm">
                   <span className="text-[#758B83]">Pending / Processing:</span>{' '}
                   <strong>{rangeSuborders.filter((s) => ['pending', 'confirmed', 'processing', 'packed'].includes(s.status)).length}</strong>
+                </div>
+                <div className="card-surface p-4 text-sm">
+                  <span className="text-[#758B83]">Products awaiting review:</span>{' '}
+                  <strong>{products.filter((p) => p.approval_status === 'pending').length}</strong>
                 </div>
                 <div className="card-surface p-4 text-sm">
                   <span className="text-[#758B83]">Completed / Delivered:</span>{' '}

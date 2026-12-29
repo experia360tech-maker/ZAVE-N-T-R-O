@@ -22,6 +22,7 @@ export function Navbar() {
   const compareCount = useSelector((s: RootState) => s.ui.compareIds.length);
 
   const [categories, setCategories] = useState<Category[]>([]);
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -30,14 +31,13 @@ export function Navbar() {
       setCategories([]);
       return;
     }
-    supabase
-      .from('categories')
-      .select('*')
-      .eq('is_visible', true)
-      .order('display_order')
-      .then(({ data }) => {
-        if (data) setCategories(data);
-      });
+    Promise.all([
+      supabase.from('categories').select('*').eq('is_visible', true).order('display_order'),
+      supabase.from('website_settings').select('free_shipping_threshold').limit(1).maybeSingle(),
+    ]).then(([categoryResult, settingsResult]) => {
+      if (categoryResult.data) setCategories(categoryResult.data);
+      if (settingsResult.data?.free_shipping_threshold != null) setFreeShippingThreshold(Number(settingsResult.data.free_shipping_threshold));
+    });
   }, []);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -70,11 +70,9 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[#E9E3D8] bg-white/95 backdrop-blur-md">
       {/* Announcement Bar */}
-      <div className="bg-[#123C3A] px-4 py-2 text-center text-xs font-medium text-[#F7F4ED]">
-        <span>Complimentary shipping on orders above ₹1,999 • Use code </span>
-        <span className="font-bold text-[#D5A56D]">VERVE15</span>
-        <span> for 15% off curated ateliers</span>
-      </div>
+      {freeShippingThreshold != null && <div className="bg-[#123C3A] px-4 py-2 text-center text-xs font-medium text-[#F7F4ED]">
+        Complimentary shipping on orders above ₹{freeShippingThreshold.toLocaleString('en-IN')}
+      </div>}
 
       {/* Main Header */}
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 lg:px-8">

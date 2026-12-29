@@ -33,7 +33,7 @@ function toProfile(user: Record<string, unknown>, panel: 'website' | 'vendor' | 
   };
 }
 
-export async function signInWithApi(email: string, password: string, panel: 'website' | 'vendor' | 'admin'): Promise<ApiSession> {
+export async function signInWithApi(email: string, password: string, panel: 'website' | 'vendor' | 'admin', remember = true): Promise<ApiSession> {
   if (!apiBaseUrl) throw new Error('The marketplace API is not configured.');
   let response: Response;
   try {
@@ -65,13 +65,16 @@ export async function signInWithApi(email: string, password: string, panel: 'web
     token: typeof tokenValue === 'string' ? tokenValue : null,
     profile,
   };
-  localStorage.setItem(API_SESSION_KEY, JSON.stringify(session));
+  const sessionStore = remember ? localStorage : sessionStorage;
+  const otherStore = remember ? sessionStorage : localStorage;
+  otherStore.removeItem(API_SESSION_KEY);
+  sessionStore.setItem(API_SESSION_KEY, JSON.stringify(session));
   return session;
 }
 
 export function getStoredApiSession(): ApiSession | null {
   try {
-    const stored = localStorage.getItem(API_SESSION_KEY);
+    const stored = localStorage.getItem(API_SESSION_KEY) ?? sessionStorage.getItem(API_SESSION_KEY);
     if (!stored) return null;
     const value = JSON.parse(stored) as ApiSession;
     return value?.profile?.id ? value : null;
@@ -82,4 +85,5 @@ export function getStoredApiSession(): ApiSession | null {
 
 export function clearStoredApiSession() {
   localStorage.removeItem(API_SESSION_KEY);
+  sessionStorage.removeItem(API_SESSION_KEY);
 }

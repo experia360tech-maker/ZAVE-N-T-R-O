@@ -25,6 +25,7 @@ import { CustomerDashboard } from '@/pages/customer/CustomerDashboard';
 import { VendorRegisterPage } from '@/pages/vendor/VendorRegisterPage';
 import { VendorStatusPage } from '@/pages/vendor/VendorStatusPage';
 import { VendorDashboard } from '@/pages/vendor/VendorDashboard';
+import { VendorNotificationsPage } from '@/pages/vendor/VendorNotificationsPage';
 import { AdminDashboard } from '@/pages/admin/AdminDashboard';
 import { HelpCenterPage, ContactSupportPage, PolicyPage, NotFoundPage } from '@/pages/SupportPages';
 
@@ -132,14 +133,21 @@ function AppLayout() {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="/vendor/dashboard"
-              element={
+            {[
+              ['/vendor/dashboard', 'overview'], ['/vendor/store', 'store'],
+              ['/vendor/products', 'products'], ['/vendor/inventory', 'products'],
+              ['/vendor/orders', 'orders'], ['/vendor/returns', 'orders'],
+              ['/vendor/reviews', 'reviews'], ['/vendor/earnings', 'earnings'],
+              ['/vendor/payments', 'earnings'], ['/vendor/reports', 'overview'],
+              ['/vendor/settings', 'settings'], ['/vendor/profile', 'settings'],
+            ].map(([path, tab]) => (
+              <Route key={path} path={path} element={
                 <ProtectedRoute allowedRoles={['vendor']} requireApprovedVendor>
-                  <VendorDashboard />
+                  <VendorDashboard initialTab={tab as 'overview' | 'store' | 'products' | 'orders' | 'reviews' | 'earnings' | 'settings'} />
                 </ProtectedRoute>
-              }
-            />
+              } />
+            ))}
+            <Route path="/vendor/notifications" element={<ProtectedRoute allowedRoles={['vendor']} requireApprovedVendor><VendorNotificationsPage /></ProtectedRoute>} />
 
             {/* Super Admin Panel */}
             <Route
