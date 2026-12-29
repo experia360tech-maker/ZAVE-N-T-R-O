@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  Search, ShoppingBag, Heart, User, Menu, X, ChevronDown,
-  Store, ShieldCheck, LogOut, GitCompare
+  Search, ShoppingBag, Heart, User, Menu, X,
+  ShieldCheck, LogOut, GitCompare
 } from 'lucide-react';
 import { RootState, AppDispatch } from '@/store';
 import { supabase } from '@/lib/supabase';
@@ -23,7 +23,6 @@ export function Navbar() {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [megaOpen, setMegaOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -56,6 +55,18 @@ export function Navbar() {
         ? '/vendor'
         : '/dashboard';
 
+  const womenCategory = categories.find((category) => /women/i.test(`${category.name} ${category.slug}`))?.slug;
+  const menCategory = categories.find((category) => /\bmen(?:'s|s)?\b/i.test(`${category.name} ${category.slug}`))?.slug;
+  const navigation = [
+    { label: 'New Arrivals', to: '/shop?sort=newest' },
+    { label: 'Shop', to: '/shop' },
+    { label: 'Women', to: womenCategory ? `/shop?category=${womenCategory}` : '/shop?q=women' },
+    { label: 'Men', to: menCategory ? `/shop?category=${menCategory}` : '/shop?q=men' },
+    { label: 'Trending', to: '/shop?sort=trending' },
+    { label: 'Collections', to: '/shop?sort=bestselling' },
+    { label: 'Sale', to: '/shop?filter=sale', sale: true },
+  ];
+
   return (
     <header className="sticky top-0 z-40 border-b border-[#E9E3D8] bg-white/95 backdrop-blur-md">
       {/* Announcement Bar */}
@@ -66,21 +77,21 @@ export function Navbar() {
       </div>
 
       {/* Main Header */}
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="rounded-lg p-2 text-[#202B2A] hover:bg-[#E9E3D8]/50 lg:hidden"
+            className="shrink-0 rounded-lg p-2 text-[#202B2A] hover:bg-[#E9E3D8]/50 lg:hidden"
             aria-label="Toggle menu"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#123C3A] font-display text-lg font-bold text-[#D5A56D]">
+          <Link to="/" className="flex min-w-0 items-center gap-2">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#123C3A] font-display text-base font-bold text-[#D5A56D] sm:h-9 sm:w-9 sm:text-lg">
               V
             </div>
             <div>
-              <span className="font-display text-2xl font-bold tracking-tight text-[#123C3A]">
+              <span className="font-display text-xl font-bold tracking-tight text-[#123C3A] sm:text-2xl">
                 Madora
               </span>
             </div>
@@ -98,23 +109,15 @@ export function Navbar() {
               placeholder="Search sarees, linen blazers, juttis, skincare..."
               className="block h-10 w-full rounded-full border border-[#E9E3D8] bg-[#F7F4ED] py-2 pl-12 pr-4 text-sm leading-5 text-[#202B2A] placeholder:text-[#758B83] focus:border-[#123C3A] focus:bg-white focus:outline-none"
             />
-          </div>
+        </div>
         </form>
 
         {/* Action Icons */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <Link
-            to="/vendor/register"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#D5A56D] px-3 py-1.5 text-xs font-semibold text-[#123C3A] hover:bg-[#D5A56D]/15"
-          >
-            <Store className="h-3.5 w-3.5 text-[#D5A56D]" />
-            Sell on Madora
-          </Link>
-
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-2 lg:gap-3">
           {compareCount > 0 && (
             <Link
               to="/compare"
-              className="relative rounded-full p-2 text-[#202B2A] hover:bg-[#E9E3D8]/50"
+              className="relative rounded-full p-1.5 text-[#202B2A] hover:bg-[#E9E3D8]/50 sm:p-2"
               title="Compare Products"
             >
               <GitCompare className="h-5 w-5" />
@@ -126,7 +129,7 @@ export function Navbar() {
 
           <Link
             to="/dashboard/wishlist"
-            className="relative rounded-full p-2 text-[#202B2A] hover:bg-[#E9E3D8]/50"
+            className="relative rounded-full p-1.5 text-[#202B2A] hover:bg-[#E9E3D8]/50 sm:p-2"
             title="Wishlist"
           >
             <Heart className="h-5 w-5" />
@@ -139,7 +142,7 @@ export function Navbar() {
 
           <Link
             to="/cart"
-            className="relative rounded-full p-2 text-[#202B2A] hover:bg-[#E9E3D8]/50"
+            className="relative rounded-full p-1.5 text-[#202B2A] hover:bg-[#E9E3D8]/50 sm:p-2"
             title="Shopping Bag"
           >
             <ShoppingBag className="h-5 w-5" />
@@ -174,72 +177,25 @@ export function Navbar() {
               </button>
             </div>
           ) : (
-            <Link to="/login" className="btn-primary py-1.5 px-4 text-xs">
+            <Link to="/login" className="btn-primary shrink-0 px-2.5 py-1.5 text-[11px] sm:px-4 sm:text-xs">
               Sign In
             </Link>
           )}
         </div>
       </div>
 
-      {/* Desktop Navigation & Mega Menu */}
+      {/* Desktop Navigation */}
       <nav className="hidden border-t border-[#E9E3D8]/70 bg-white lg:block">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-7 text-sm font-medium text-[#202B2A]">
-            <div
-              className="relative"
-              onMouseEnter={() => setMegaOpen(true)}
-              onMouseLeave={() => setMegaOpen(false)}
+        <div className="mx-auto flex max-w-7xl items-center justify-center gap-5 px-4 text-sm font-medium sm:gap-7 sm:px-6 lg:px-8">
+          {navigation.map((item) => (
+            <Link
+              key={item.label}
+              to={item.to}
+              className={`py-3 transition hover:text-[#123C3A] ${item.sale ? 'font-semibold text-[#B95D50]' : 'text-[#202B2A]'}`}
             >
-              <button className="flex items-center gap-1.5 py-3 font-semibold text-[#123C3A]">
-                All Categories <ChevronDown className="h-4 w-4" />
-              </button>
-              {megaOpen && (
-                <div className="absolute left-0 top-full z-50 w-[720px] rounded-b-2xl border border-[#E9E3D8] bg-white p-6 shadow-xl">
-                  <div className="grid grid-cols-3 gap-4">
-                    {categories.map((cat) => (
-                      <Link
-                        key={cat.id}
-                        to={`/shop?category=${cat.slug}`}
-                        onClick={() => setMegaOpen(false)}
-                        className="flex items-center gap-3 rounded-lg p-2 transition hover:bg-[#F7F4ED]"
-                      >
-                        {cat.image_url && (
-                          <img
-                            src={cat.image_url}
-                            alt={cat.name}
-                            className="h-10 w-10 rounded-md object-cover"
-                          />
-                        )}
-                        <div>
-                          <div className="text-sm font-semibold text-[#202B2A]">{cat.name}</div>
-                          <div className="line-clamp-1 text-xs text-[#758B83]">
-                            Explore {cat.name}
-                          </div>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {categories.slice(0, 7).map((cat) => (
-              <Link
-                key={cat.id}
-                to={`/shop?category=${cat.slug}`}
-                className="py-3 transition hover:text-[#123C3A]"
-              >
-                {cat.name}
-              </Link>
-            ))}
-            <Link to="/shop?filter=sale" className="py-3 font-semibold text-[#B95D50]">
-              Sale
+              {item.label}
             </Link>
-          </div>
-          <div className="flex items-center gap-5 text-xs font-medium text-[#758B83]">
-            <Link to="/help" className="hover:text-[#123C3A]">Help Center</Link>
-            <Link to="/admin/login" className="hover:text-[#123C3A]">Admin Portal</Link>
-          </div>
+          ))}
         </div>
       </nav>
 
@@ -259,26 +215,16 @@ export function Navbar() {
             </div>
           </form>
           <div className="grid grid-cols-2 gap-2 text-sm">
-            <Link to="/shop" onClick={() => setMobileMenuOpen(false)} className="rounded-lg bg-[#F7F4ED] px-3 py-2 font-medium">
-              All Products
-            </Link>
-            {categories.map((c) => (
+            {navigation.map((item) => (
               <Link
-                key={c.id}
-                to={`/shop?category=${c.slug}`}
+                key={item.label}
+                to={item.to}
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 hover:bg-[#F7F4ED]"
+                className={`rounded-lg px-3 py-2 hover:bg-[#F7F4ED] ${item.sale ? 'font-semibold text-[#B95D50]' : 'text-[#202B2A]'}`}
               >
-                {c.name}
+                {item.label}
               </Link>
             ))}
-          </div>
-          <div className="mt-4 flex flex-col gap-2 border-t border-[#E9E3D8] pt-3 text-sm">
-            <Link to="/vendor/register" onClick={() => setMobileMenuOpen(false)} className="font-semibold text-[#123C3A]">
-              Become a Vendor
-            </Link>
-            <Link to="/help" onClick={() => setMobileMenuOpen(false)}>Help Center & FAQ</Link>
-            <Link to="/admin/login" onClick={() => setMobileMenuOpen(false)}>Admin Portal</Link>
           </div>
         </div>
       )}

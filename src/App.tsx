@@ -56,14 +56,14 @@ export default function App() {
 
 function AppLayout() {
   const { pathname } = useLocation();
-  const isAuthPage = ['/login', '/register', '/forgot-password', '/reset-password', '/admin/login'].includes(pathname);
+  const isAuthPage = ['/login', '/register', '/forgot-password', '/reset-password', '/vendor/login', '/admin/login'].includes(pathname);
   const isAdminOrVendorPage = pathname.startsWith('/admin') || pathname.startsWith('/vendor');
   const showStoreChrome = !isAuthPage && !isAdminOrVendorPage;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F4ED] text-[#202B2A]">
+    <div className="flex min-h-screen min-w-0 flex-col bg-[#F7F4ED] text-[#202B2A]">
       {showStoreChrome && <Navbar />}
-      <main className="flex-1">
+      <main className="min-w-0 flex-1">
         <Routes>
             {/* Public Customer Storefront */}
             <Route path="/" element={<HomePage />} />
@@ -123,6 +123,7 @@ function AppLayout() {
 
             {/* Vendor Registration, Status & Approved Vendor Dashboard */}
             <Route path="/vendor/register" element={<VendorRegisterPage />} />
+            <Route path="/vendor" element={<LoginPage vendorMode />} />
             <Route
               path="/vendor/status"
               element={
@@ -132,7 +133,7 @@ function AppLayout() {
               }
             />
             <Route
-              path="/vendor/*"
+              path="/vendor/dashboard"
               element={
                 <ProtectedRoute allowedRoles={['vendor']} requireApprovedVendor>
                   <VendorDashboard />

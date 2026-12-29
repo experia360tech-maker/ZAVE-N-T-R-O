@@ -146,6 +146,9 @@ export function ShopPage() {
         if (sortBy === 'price_desc') return pb - pa;
         if (sortBy === 'rating') return Number(b.rating_avg) - Number(a.rating_avg);
         if (sortBy === 'bestselling') return b.sales_count - a.sales_count;
+        if (sortBy === 'trending') {
+          return Number(b.is_trending) - Number(a.is_trending) || Number(b.rating_avg) - Number(a.rating_avg);
+        }
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       });
   }, [
@@ -376,7 +379,7 @@ export function ShopPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <button
             onClick={() => setMobileFilters(true)}
             className="btn-outline lg:hidden"
@@ -387,10 +390,11 @@ export function ShopPage() {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="input-field w-auto py-2"
+            className="input-field w-auto min-w-0 flex-1 py-2 sm:flex-none"
           >
             <option value="newest">Sort: Newest</option>
             <option value="bestselling">Sort: Best Selling</option>
+            <option value="trending">Sort: Trending</option>
             <option value="rating">Sort: Highest Rated</option>
             <option value="price_asc">Price: Low to High</option>
             <option value="price_desc">Price: High to Low</option>

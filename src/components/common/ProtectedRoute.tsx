@@ -2,6 +2,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import type { UserRole } from '@/types/database';
+import { isSupabaseConfigured } from '@/lib/supabase';
 
 interface ProtectedRouteProps {
   allowedRoles: UserRole[];
@@ -51,11 +52,17 @@ export function ProtectedRoute({
   }
 
   if (!allowedRoles.includes(profile.role)) {
-    return <Navigate to="/" replace />;
+    const returnPath = `${location.pathname}${location.search}`;
+    const loginPath = allowedRoles.includes('admin')
+      ? `/admin/login?redirect=${encodeURIComponent(returnPath)}`
+      : allowedRoles.length === 1 && allowedRoles[0] === 'vendor'
+        ? `/vendor/login?redirect=${encodeURIComponent(returnPath)}`
+        : `/login?redirect=${encodeURIComponent(returnPath)}`;
+    return <Navigate to={loginPath} state={{ from: location }} replace />;
   }
 
   if (requireApprovedVendor && profile.role === 'vendor') {
-    if (!vendor || vendor.status !== 'approved') {
+    if (isSupabaseConfigured && (!vendor || vendor.status !== 'approved')) {
       return <Navigate to="/vendor/status" replace />;
     }
   }

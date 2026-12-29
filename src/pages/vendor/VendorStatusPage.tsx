@@ -45,7 +45,10 @@ export function VendorStatusPage() {
       <div className="mx-auto max-w-lg px-4 py-20 text-center">
         <div className="card-surface p-8">
           <h1 className="font-display text-3xl font-bold text-[#123C3A]">No Vendor Application Found</h1>
-          <Link to="/vendor/register" className="btn-primary mt-5">Apply as a Vendor</Link>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <Link to="/vendor/login" className="btn-outline">Vendor Sign In</Link>
+            <Link to="/vendor/register" className="btn-primary">Apply as a Vendor</Link>
+          </div>
         </div>
       </div>
     );
@@ -106,7 +109,7 @@ export function VendorStatusPage() {
           <>
             <CheckCircle2 className="mx-auto h-12 w-12 text-[#123C3A]" />
             <h1 className="font-display text-3xl font-bold text-[#123C3A]">Your Store is Approved!</h1>
-            <Link to="/vendor" className="btn-primary mt-4">Enter Vendor Dashboard</Link>
+            <Link to="/vendor/dashboard" className="btn-primary mt-4">Enter Vendor Dashboard</Link>
           </>
         )}
       </div>

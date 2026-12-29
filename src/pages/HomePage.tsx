@@ -78,11 +78,12 @@ export function HomePage() {
   const bestSellers = products.filter((p) => p.is_bestseller).slice(0, 4);
   const discounted = products.filter((p) => p.sale_price && p.sale_price < p.price).slice(0, 4);
   const recentlyViewed = products.filter((p) => recentlyViewedIds.includes(p.id)).slice(0, 4);
+  const featuredStores = stores.filter((store) => store.is_featured);
 
   const currentHero = heroBanners[activeHero];
 
   return (
-    <div className="space-y-16 pb-16">
+    <div className="space-y-10 pb-10 sm:space-y-16 sm:pb-16">
       {currentHero && <section className="relative overflow-hidden bg-[#123C3A]">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
           <div className="z-10 space-y-6 lg:col-span-6">
@@ -146,26 +147,39 @@ export function HomePage() {
         </div>
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
           {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              to={`/shop?category=${cat.slug}`}
-              className="group relative overflow-hidden rounded-xl border border-[#E9E3D8] bg-white"
-            >
-              <div className="aspect-[4/5] overflow-hidden bg-[#E9E3D8]">
-                {cat.image_url && (
-                  <img
-                    src={cat.image_url}
-                    alt={cat.name}
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
-                )}
-              </div>
-              <div className="p-3 text-center">
-                <span className="text-sm font-semibold text-[#202B2A] group-hover:text-[#123C3A]">
-                  {cat.name}
-                </span>
-              </div>
-            </Link>
+            (() => {
+              const isWomen = /women/i.test(`${cat.name} ${cat.slug}`);
+              const isMen = !isWomen && /\bmen(?:'s|s)?\b/i.test(`${cat.name} ${cat.slug}`);
+              const genderSymbol = isWomen ? '♀' : isMen ? '♂' : null;
+
+              return (
+                <Link
+                  key={cat.id}
+                  to={`/shop?category=${cat.slug}`}
+                  className="group relative overflow-hidden rounded-xl border border-[#E9E3D8] bg-white"
+                >
+                  <div className="relative aspect-[4/5] overflow-hidden bg-[#E9E3D8]">
+                    {cat.image_url && (
+                      <img
+                        src={cat.image_url}
+                        alt={cat.name}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                    )}
+                    {genderSymbol && (
+                      <span className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[#123C3A] shadow-sm backdrop-blur-sm">
+                        <span className="text-2xl leading-none" aria-hidden="true">{genderSymbol}</span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="p-3 text-center">
+                    <span className="text-sm font-semibold text-[#202B2A] group-hover:text-[#123C3A]">
+                      {cat.name}
+                    </span>
+                  </div>
+                </Link>
+              );
+            })()
           ))}
         </div>
       </section>
@@ -238,7 +252,7 @@ export function HomePage() {
       )}
 
       {/* Featured Vendors */}
-      {stores.length > 0 && (
+      {featuredStores.length > 0 && (
         <section className="bg-[#E9E3D8]/60 py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex items-end justify-between">
@@ -255,7 +269,7 @@ export function HomePage() {
               </Link>
             </div>
             <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {stores.map((st) => (
+              {featuredStores.map((st) => (
                 <Link
                   key={st.id}
                   to={`/shop?vendor=${st.vendor_id}`}

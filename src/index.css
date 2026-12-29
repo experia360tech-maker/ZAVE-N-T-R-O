@@ -3,14 +3,52 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    min-width: 320px;
+    scroll-padding-top: 7rem;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
     background-color: #F7F4ED;
     color: #202B2A;
+    min-width: 320px;
+    overflow-x: hidden;
+  }
+
+  #root {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid #D5A56D;
+    outline-offset: 2px;
   }
 
   h1, h2, h3, .font-display {
     font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+}
+
+@media (max-width: 639px) {
+  .btn-primary,
+  .btn-secondary {
+    max-width: 100%;
   }
 }
 

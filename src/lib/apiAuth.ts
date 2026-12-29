@@ -35,11 +35,16 @@ function toProfile(user: Record<string, unknown>, panel: 'website' | 'vendor' | 
 
 export async function signInWithApi(email: string, password: string, panel: 'website' | 'vendor' | 'admin'): Promise<ApiSession> {
   if (!apiBaseUrl) throw new Error('The marketplace API is not configured.');
-  const response = await fetch(`${apiBaseUrl}/api/v1/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ email, password, panel }),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ email, password, panel }),
+    });
+  } catch {
+    throw new Error('Could not reach the marketplace sign-in API. Check that VITE_API_URL is correct, the API is online, and its CORS settings allow this site.');
+  }
 
   const body = asRecord(await response.json().catch(() => ({})));
   if (!response.ok) {

@@ -46,6 +46,9 @@ export function CheckoutPage() {
       navigate('/login?redirect=/checkout');
       return;
     }
+    // The current marketplace API session is separate from Supabase Auth.
+    // Do not make account lookups against the unconfigured placeholder client.
+    if (!isSupabaseConfigured) return;
     supabase
       .from('addresses')
       .select('*')

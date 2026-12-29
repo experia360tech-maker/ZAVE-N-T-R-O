@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   LayoutDashboard, Store as StoreIcon, Package, ShoppingBag, Wallet, Settings,
@@ -108,7 +108,24 @@ export function VendorDashboard() {
     loadVendorData();
   }, [vendor]);
 
-  if (!vendor || !store) return null;
+  if (!vendor || !store) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="card-surface p-6 text-center sm:p-10">
+          <StoreIcon className="mx-auto h-10 w-10 text-[#123C3A]" />
+          <p className="mt-4 text-xs font-bold uppercase tracking-widest text-[#B8794A]">Vendor Portal</p>
+          <h1 className="mt-1 font-display text-3xl font-bold text-[#123C3A]">Welcome, {profile?.full_name || 'Vendor'}</h1>
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-[#52625D]">
+            You are signed in. Store, inventory, order, and payout data are not available until the vendor account API is connected or Supabase is configured.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link to="/vendor" className="btn-outline">Sign In as Vendor</Link>
+            <Link to="/vendor/register" className="btn-primary">Apply as Vendor</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const now = new Date();
   const rangeStart = new Date(now);

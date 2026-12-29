@@ -6,6 +6,23 @@ interface WishlistState {
   loading: boolean;
 }
 
+const GUEST_WISHLIST_KEY = 'madora_guest_wishlist';
+const LEGACY_WISHLIST_KEY = 'vl_demo_wishlist';
+
+function readGuestWishlist(): string[] {
+  try {
+    const current = localStorage.getItem(GUEST_WISHLIST_KEY);
+    if (current) return JSON.parse(current);
+    const legacy = localStorage.getItem(LEGACY_WISHLIST_KEY);
+    if (!legacy) return [];
+    localStorage.setItem(GUEST_WISHLIST_KEY, legacy);
+    localStorage.removeItem(LEGACY_WISHLIST_KEY);
+    return JSON.parse(legacy);
+  } catch {
+    return [];
+  }
+}
+
 const initialState: WishlistState = {
   productIds: [],
   loading: false,
@@ -15,11 +32,7 @@ export const fetchWishlist = createAsyncThunk(
   'wishlist/fetchWishlist',
   async (userId: string) => {
     if (!isSupabaseConfigured) {
-      try {
-        return JSON.parse(localStorage.getItem('vl_demo_wishlist') ?? '[]');
-      } catch {
-        return [];
-      }
+      return readGuestWishlist();
     }
     const { data } = await supabase
       .from('wishlists')
@@ -38,7 +51,7 @@ export const toggleWishlistItem = createAsyncThunk(
       const next = exists
         ? state.wishlist.productIds.filter((id) => id !== productId)
         : [...state.wishlist.productIds, productId];
-      localStorage.setItem('vl_demo_wishlist', JSON.stringify(next));
+      localStorage.setItem(GUEST_WISHLIST_KEY, JSON.stringify(next));
       return { productId, added: !exists };
     }
     if (exists) {

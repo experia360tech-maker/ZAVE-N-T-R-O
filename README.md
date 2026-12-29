@@ -22,7 +22,7 @@ To publish it the first time, enable **Settings → Pages → Build and deployme
    ```
 
 3. **Run Database Migrations in Supabase**
-   Execute the SQL files in `supabase/migrations/` in order (`00001` → `00004`) via Supabase SQL Editor or `supabase db push`.
+   Execute the SQL files in `supabase/migrations/` in order via Supabase SQL Editor or `supabase db push`.
 
 4. **Deploy Supabase Edge Functions**
    ```bash

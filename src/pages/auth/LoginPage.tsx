@@ -42,7 +42,7 @@ export function LoginPage({ adminMode = false, vendorMode = false }: { adminMode
         const redirect = searchParams.get('redirect');
         if (redirect) navigate(redirect);
         else if (apiSession.profile.role === 'admin') navigate('/admin');
-        else if (apiSession.profile.role === 'vendor') navigate('/vendor/status');
+        else if (apiSession.profile.role === 'vendor') navigate('/vendor/dashboard');
         else navigate('/dashboard');
         return;
       }
@@ -79,7 +79,7 @@ export function LoginPage({ adminMode = false, vendorMode = false }: { adminMode
       } else if (role === 'admin') {
         navigate('/admin');
       } else if (role === 'vendor') {
-        navigate(res?.vendor?.status === 'approved' ? '/vendor' : '/vendor/status');
+        navigate(res?.vendor?.status === 'approved' ? '/vendor/dashboard' : '/vendor/status');
       } else {
         navigate('/dashboard');
       }

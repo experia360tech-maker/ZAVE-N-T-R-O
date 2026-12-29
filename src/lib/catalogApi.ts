@@ -33,7 +33,12 @@ interface ApiProduct {
 
 async function getData<T>(path: string): Promise<T[]> {
   if (!apiBaseUrl) throw new Error('VITE_API_URL is not configured.');
-  const response = await fetch(`${apiBaseUrl}/api/v1/${path}`);
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}/api/v1/${path}`);
+  } catch {
+    throw new Error(`Could not reach the marketplace API for ${path}. Check that VITE_API_URL points to a running API and that its CORS settings allow this site.`);
+  }
   if (!response.ok) throw new Error(`Catalog request failed (${response.status}): ${path}`);
   const result = (await response.json()) as { data?: T[] };
   if (!Array.isArray(result.data)) throw new Error(`Unexpected catalog response: ${path}`);
@@ -118,7 +123,7 @@ export async function fetchApiProducts(): Promise<Product[]> {
       rating_avg: Number(row.rating_avg ?? 0),
       review_count: Number(row.rating_count ?? 0),
       sales_count: 0,
-      created_at: row.created_at ?? new Date(0).toISOString(),
+      created_at: row.created_at ?? '',
       categories: row.category
         ? {
             id: String(row.category.id),

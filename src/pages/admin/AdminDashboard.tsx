@@ -7,7 +7,7 @@ import {
   Download, LogOut, Check, X, Ban, RefreshCw
 } from 'lucide-react';
 import { AppDispatch } from '@/store';
-import { supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { exportToCSV, formatINR, slugify } from '@/lib/format';
 import { addToast } from '@/store/slices/uiSlice';
 import { signOutUser } from '@/store/slices/authSlice';
@@ -91,6 +91,7 @@ export function AdminDashboard() {
   });
 
   async function loadAdminData() {
+    if (!isSupabaseConfigured) return;
     const [vRes, cRes, pRes, oRes, retRes, refRes, revRes, catRes, subcatRes, brRes, comRes, payRes, coupRes, banRes, nRes, tRes, setRes] =
       await Promise.all([
         supabase.from('vendors').select('*, profiles(full_name, email), stores(*), vendor_applications(*), vendor_documents(*)').order('created_at', { ascending: false }),
@@ -132,7 +133,7 @@ export function AdminDashboard() {
   }
 
   useEffect(() => {
-    loadAdminData();
+    if (isSupabaseConfigured) loadAdminData();
   }, []);
 
   const now = new Date();
@@ -289,9 +290,9 @@ export function AdminDashboard() {
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <aside className="lg:col-span-3">
+    <div className="mx-auto max-w-6xl px-4 py-5 sm:px-5 lg:px-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
+        <aside className="self-start lg:sticky lg:top-5">
           <div className="card-surface p-4 space-y-1">
             <div className="border-b border-[#E9E3D8] px-3 pb-4 mb-2">
               <span className="rounded-full bg-[#D5A56D]/25 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#123C3A]">
@@ -323,7 +324,13 @@ export function AdminDashboard() {
           </div>
         </aside>
 
-        <main className="lg:col-span-9 space-y-6">
+        <main className="min-w-0 space-y-4">
+          {!isSupabaseConfigured && (
+            <div role="status" className="rounded-xl border border-[#D5A56D]/50 bg-[#FFF8EC] px-4 py-3 text-sm text-[#52625D]">
+              <strong className="text-[#123C3A]">Admin dashboard data is not connected.</strong>{' '}
+              This sign-in can authenticate through the marketplace API, but admin data and actions still need API endpoints or a configured Supabase backend.
+            </div>
+          )}
           {tab === 'overview' && (
             <>
               <div className="card-surface flex flex-wrap items-end gap-3 p-4">
@@ -728,8 +735,8 @@ export function AdminDashboard() {
           )}
 
           {tab === 'categories' && (
-            <div className="card-surface p-6 space-y-5">
-              <h2 className="font-display text-2xl font-bold text-[#123C3A]">Category Management</h2>
+            <div className="card-surface p-5 space-y-4">
+              <h2 className="font-display text-xl font-bold text-[#123C3A]">Category Management</h2>
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();

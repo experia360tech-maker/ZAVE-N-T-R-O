@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   LayoutDashboard, User, Package, Heart, MapPin, CreditCard, Star,
-  RotateCcw, RefreshCw, XCircle, Bell, Lock, LogOut, Trash2, Plus, Printer,
+  RotateCcw, RefreshCw, XCircle, Bell, Lock, Trash2, Plus, Printer,
   Pencil, ArrowRight, Home
 } from 'lucide-react';
 import { RootState, AppDispatch } from '@/store';
-import { supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { formatINR } from '@/lib/format';
-import { signOutUser, setProfile } from '@/store/slices/authSlice';
+import { setProfile } from '@/store/slices/authSlice';
 import { addToast } from '@/store/slices/uiSlice';
 import { ProductCard } from '@/components/common/ProductCard';
 import type { Address, Product } from '@/types/database';
@@ -30,7 +30,6 @@ type TabKey =
 
 export function CustomerDashboard({ initialTab = 'profile' }: { initialTab?: TabKey }) {
   const { orderId } = useParams();
-  const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const { user, profile } = useSelector((s: RootState) => s.auth);
   const wishlistIds = useSelector((s: RootState) => s.wishlist.productIds);
@@ -87,7 +86,9 @@ export function CustomerDashboard({ initialTab = 'profile' }: { initialTab?: Tab
   }, [profile]);
 
   useEffect(() => {
-    if (!user) return;
+    // API-authenticated sessions do not create a Supabase session. Avoid sending
+    // account queries to the placeholder Supabase URL when that backend is absent.
+    if (!user || !isSupabaseConfigured) return;
     async function loadAll() {
       const [oRes, aRes, pRes, rRes, retRes, refRes, canRes, nRes] = await Promise.all([
         supabase
@@ -121,6 +122,10 @@ export function CustomerDashboard({ initialTab = 'profile' }: { initialTab?: Tab
   }, [user, orderId]);
 
   useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setWishlistProducts([]);
+      return;
+    }
     if (!wishlistIds.length) {
       setWishlistProducts([]);
       return;
@@ -137,6 +142,10 @@ export function CustomerDashboard({ initialTab = 'profile' }: { initialTab?: Tab
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    if (!isSupabaseConfigured) {
+      dispatch(addToast({ title: 'Profile saving is unavailable: the customer account API is not connected.', type: 'error' }));
+      return;
+    }
     const { data, error } = await supabase
       .from('profiles')
       .update({ full_name: fullName, phone, gender: gender || null, date_of_birth: dob || null })
@@ -155,6 +164,10 @@ export function CustomerDashboard({ initialTab = 'profile' }: { initialTab?: Tab
   const handleAddAddress = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    if (!isSupabaseConfigured) {
+      dispatch(addToast({ title: 'Address saving is unavailable: the customer account API has no address service configured.', type: 'error' }));
+      return;
+    }
     const { data, error } = await supabase
       .from('addresses')
       .insert({ ...addrForm, user_id: user.id, country: 'India', is_default: addresses.length === 0 })
@@ -170,6 +183,10 @@ export function CustomerDashboard({ initialTab = 'profile' }: { initialTab?: Tab
   };
 
   const handleDeleteAddress = async (id: string) => {
+    if (!isSupabaseConfigured) {
+      dispatch(addToast({ title: 'Address removal is unavailable: the customer account API is not connected.', type: 'error' }));
+      return;
+    }
     await supabase.from('addresses').delete().eq('id', id);
     setAddresses((prev) => prev.filter((a) => a.id !== id));
     dispatch(addToast({ title: 'Address removed', type: 'info' }));
@@ -268,6 +285,12 @@ export function CustomerDashboard({ initialTab = 'profile' }: { initialTab?: Tab
         <h1 className="font-display text-4xl font-bold text-[#202B2A] sm:text-5xl">My <span className="italic text-[#B8794A]">Account</span></h1>
         <p className="mt-2 text-sm text-[#52625D] sm:text-base">Manage your profile, orders, addresses and more.</p>
       </header>
+      {!isSupabaseConfigured && (
+        <div role="status" className="mb-6 rounded-xl border border-[#D5A56D]/50 bg-[#FFF8EC] px-5 py-4 text-sm text-[#52625D]">
+          <strong className="text-[#123C3A]">Account data service not connected.</strong>{' '}
+          Sign in can use the marketplace API, but this project has no customer API routes for saved addresses, profiles, or orders. Connect those routes before account changes can be saved.
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Sidebar */}
         <aside className="lg:col-span-3">
@@ -293,15 +316,6 @@ export function CustomerDashboard({ initialTab = 'profile' }: { initialTab?: Tab
                 {item.label}
               </button>
             ))}
-            <button
-              onClick={() => {
-                dispatch(signOutUser());
-                navigate('/');
-              }}
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#B95D50] hover:bg-[#B95D50]/10"
-            >
-              <LogOut className="h-4 w-4" /> Logout
-            </button>
           </div>
         </aside>
 
