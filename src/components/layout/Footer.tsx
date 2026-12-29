@@ -7,6 +7,7 @@ import { addToast } from '@/store/slices/uiSlice';
 import type { Category } from '@/types/database';
 import { fetchApiCategories } from '@/lib/catalogApi';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { hasMarketplaceApi } from '@/lib/apiBase';
 
 export function Footer() {
   const [email, setEmail] = useState('');
@@ -15,7 +16,7 @@ export function Footer() {
   const dispatch = useDispatch();
 
   useEffect(() => {
-    if (import.meta.env.VITE_API_URL) {
+    if (hasMarketplaceApi) {
       fetchApiCategories().then(setCategories).catch((error) => console.error('Could not load footer categories:', error));
     } else if (isSupabaseConfigured) {
       supabase.from('categories').select('*').eq('is_visible', true).order('display_order')

@@ -1,6 +1,5 @@
 import type { Category, Product, ProductImage, Store } from '@/types/database';
-
-const apiBaseUrl = import.meta.env.VITE_API_URL?.replace(/\/+$/, '');
+import { apiBaseUrl } from '@/lib/apiBase';
 
 interface ApiCategory {
   id: number | string;

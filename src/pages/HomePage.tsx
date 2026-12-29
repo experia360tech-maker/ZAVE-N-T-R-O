@@ -5,6 +5,8 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import type { Category, Product, WebsiteSettings } from '@/types/database';
 import { ProductCard } from '@/components/common/ProductCard';
 import { fetchApiCategories, fetchApiProducts } from '@/lib/catalogApi';
+import { getFallbackFashionImage } from '@/lib/fallbackFashionImage';
+import { hasMarketplaceApi } from '@/lib/apiBase';
 
 type HomeBanner = {
   id: string;
@@ -34,7 +36,7 @@ export function HomePage() {
 
       try {
         let catalogLoaded = false;
-        if (import.meta.env.VITE_API_URL) {
+        if (hasMarketplaceApi) {
           try {
             const [apiCategories, apiProducts] = await Promise.all([
               fetchApiCategories(),
@@ -144,7 +146,9 @@ export function HomePage() {
           {parentCategories.slice(0, 8).map((category) => <li key={category.id}>
             <Link to={`/shop?category=${encodeURIComponent(category.slug)}`} className="group flex w-[76px] flex-col items-center gap-2 text-center sm:w-24">
               <span className="h-[68px] w-[68px] overflow-hidden rounded-full border border-[#E9E3D8] bg-[#EFE7DA] sm:h-[82px] sm:w-[82px]">
-                {category.image_url && <img src={category.image_url} alt="" className="h-full w-full object-cover transition group-hover:scale-105" />}
+                {category.image_url
+                  ? <img src={category.image_url} alt="" className="h-full w-full object-cover transition group-hover:scale-105" />
+                  : <span aria-hidden="true" className="block h-full w-full transition group-hover:scale-105" style={getFallbackFashionImage(category.name)} />}
               </span>
               <span className="text-xs font-medium text-[#202B2A]">{category.name}</span>
             </Link>
@@ -157,7 +161,9 @@ export function HomePage() {
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
           {categoryTiles.map((category) => <Link key={category.id} to={`/shop?category=${encodeURIComponent(category.slug)}`} className="group overflow-hidden rounded-xl border border-[#E9E3D8] bg-white">
             <div className="aspect-[1.45] overflow-hidden bg-[#EFE7DA]">
-              {category.image_url && <img src={category.image_url} alt={category.name} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />}
+              {category.image_url
+                ? <img src={category.image_url} alt={category.name} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+                : <span aria-label={`${category.name} collection image`} role="img" className="block h-full w-full transition duration-300 group-hover:scale-[1.03]" style={getFallbackFashionImage(category.name)} />}
             </div>
             <p className="border-t border-[#E9E3D8] px-2 py-2 text-center text-xs font-semibold text-[#202B2A] sm:text-sm">{category.name}</p>
           </Link>)}

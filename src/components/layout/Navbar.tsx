@@ -85,14 +85,7 @@ export function Navbar() {
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
           <Link to="/" className="flex min-w-0 items-center gap-2">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#123C3A] font-display text-base font-bold text-[#D5A56D] sm:h-9 sm:w-9 sm:text-lg">
-              V
-            </div>
-            <div>
-              <span className="font-display text-xl font-bold tracking-tight text-[#123C3A] sm:text-2xl">
-                Madora
-              </span>
-            </div>
+            <img src="/images/madora-logo.svg" alt="Madora" className="h-9 w-auto shrink-0 sm:h-11" />
           </Link>
         </div>
 

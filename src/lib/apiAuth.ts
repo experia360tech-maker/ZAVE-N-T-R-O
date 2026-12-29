@@ -1,7 +1,7 @@
 import type { Profile, UserRole } from '@/types/database';
+import { apiBaseUrl } from '@/lib/apiBase';
 
 const API_SESSION_KEY = 'madora_api_session';
-const apiBaseUrl = import.meta.env.VITE_API_URL?.replace(/\/+$/, '');
 
 export interface ApiSession {
   token: string | null;

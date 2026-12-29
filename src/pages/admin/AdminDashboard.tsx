@@ -290,10 +290,10 @@ export function AdminDashboard() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-5 sm:px-5 lg:px-6">
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
-        <aside className="self-start lg:sticky lg:top-5">
-          <div className="card-surface p-4 space-y-1">
+    <div className="min-h-screen w-full px-3 py-4 sm:px-5 lg:px-8">
+      <div className="grid min-h-[calc(100vh-2rem)] w-full grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-6">
+        <aside className="self-start lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+          <div className="card-surface space-y-1 p-4">
             <div className="border-b border-[#E9E3D8] px-3 pb-4 mb-2">
               <span className="rounded-full bg-[#D5A56D]/25 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#123C3A]">
                 Super Admin
@@ -325,12 +325,6 @@ export function AdminDashboard() {
         </aside>
 
         <main className="min-w-0 space-y-4">
-          {!isSupabaseConfigured && (
-            <div role="status" className="rounded-xl border border-[#D5A56D]/50 bg-[#FFF8EC] px-4 py-3 text-sm text-[#52625D]">
-              <strong className="text-[#123C3A]">Admin dashboard data is not connected.</strong>{' '}
-              This sign-in can authenticate through the marketplace API, but admin data and actions still need API endpoints or a configured Supabase backend.
-            </div>
-          )}
           {tab === 'overview' && (
             <>
               <div className="card-surface flex flex-wrap items-end gap-3 p-4">

@@ -8,6 +8,7 @@ import { getDiscountPercent } from '@/lib/format';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { fetchApiCategories, fetchApiProducts } from '@/lib/catalogApi';
 import { BackendSetupNotice } from '@/components/common/BackendSetupNotice';
+import { hasMarketplaceApi } from '@/lib/apiBase';
 
 const PAGE_SIZE = 12;
 
@@ -50,7 +51,7 @@ export function ShopPage() {
   useEffect(() => {
     async function loadCatalog() {
       setLoading(true);
-      if (import.meta.env.VITE_API_URL) {
+      if (hasMarketplaceApi) {
         try {
           const [apiProducts, apiCategories] = await Promise.all([
             fetchApiProducts(),

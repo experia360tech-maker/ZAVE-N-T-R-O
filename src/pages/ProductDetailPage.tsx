@@ -13,6 +13,7 @@ import { toggleWishlistItem } from '@/store/slices/wishlistSlice';
 import { addToast, recordRecentlyViewed } from '@/store/slices/uiSlice';
 import { ProductCard } from '@/components/common/ProductCard';
 import { fetchApiProducts } from '@/lib/catalogApi';
+import { hasMarketplaceApi } from '@/lib/apiBase';
 
 export function ProductDetailPage() {
   const { slug } = useParams();
@@ -47,7 +48,7 @@ export function ProductDetailPage() {
     async function loadProduct() {
       if (!slug) return;
       setLoading(true);
-      if (import.meta.env.VITE_API_URL) {
+      if (hasMarketplaceApi) {
         try {
           const products = await fetchApiProducts();
           const apiProduct = products.find((item) => item.slug === slug) ?? null;

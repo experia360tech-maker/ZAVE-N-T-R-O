@@ -110,14 +110,11 @@ export function VendorDashboard({ initialTab = 'overview' }: { initialTab?: Vend
 
   if (!vendor || !store) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="card-surface p-6 text-center sm:p-10">
+      <div className="flex min-h-screen w-full items-center justify-center px-4 py-8 sm:px-6 lg:px-10">
+        <div className="card-surface w-full max-w-4xl p-6 text-center sm:p-10">
           <StoreIcon className="mx-auto h-10 w-10 text-[#123C3A]" />
           <p className="mt-4 text-xs font-bold uppercase tracking-widest text-[#B8794A]">Vendor Portal</p>
           <h1 className="mt-1 font-display text-3xl font-bold text-[#123C3A]">Welcome, {profile?.full_name || 'Vendor'}</h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-[#52625D]">
-            You are signed in. Store, inventory, order, and payout data are not available until the vendor account API is connected or Supabase is configured.
-          </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link to="/vendor" className="btn-outline">Sign In as Vendor</Link>
             <Link to="/vendor/register" className="btn-primary">Apply as Vendor</Link>
@@ -358,9 +355,9 @@ export function VendorDashboard({ initialTab = 'overview' }: { initialTab?: Vend
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <aside className="lg:col-span-3">
+    <div className="min-h-screen w-full px-3 py-4 sm:px-5 lg:px-8">
+      <div className="grid min-h-[calc(100vh-2rem)] w-full grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-6">
+        <aside className="self-start lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
           <div className="card-surface p-4 space-y-1">
             <div className="border-b border-[#E9E3D8] px-3 pb-4 mb-2">
               <span className="rounded-full bg-[#123C3A]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#123C3A]">
@@ -398,7 +395,7 @@ export function VendorDashboard({ initialTab = 'overview' }: { initialTab?: Vend
           </div>
         </aside>
 
-        <main className="lg:col-span-9 space-y-6">
+        <main className="min-w-0 space-y-6">
           {tab === 'overview' && (
             <>
               <div className="card-surface flex flex-wrap items-end gap-3 p-4">

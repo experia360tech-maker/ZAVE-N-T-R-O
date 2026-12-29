@@ -9,8 +9,9 @@ import { addToast } from '@/store/slices/uiSlice';
 import { AppDispatch } from '@/store';
 import { signInWithApi } from '@/lib/apiAuth';
 import { setApiSession } from '@/store/slices/authSlice';
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, RotateCcw, Sparkles, Truck } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, RotateCcw, Sparkles, Truck } from 'lucide-react';
 import { fetchApiProducts } from '@/lib/catalogApi';
+import { hasMarketplaceApi } from '@/lib/apiBase';
 
 export function LoginPage({ adminMode = false, vendorMode = false }: { adminMode?: boolean; vendorMode?: boolean }) {
   const navigate = useNavigate();
@@ -35,7 +36,7 @@ export function LoginPage({ adminMode = false, vendorMode = false }: { adminMode
           return;
         }
       }
-      if (import.meta.env.VITE_API_URL) {
+      if (hasMarketplaceApi) {
         try {
           const products = await fetchApiProducts();
           const image = products.find((product) => product.product_images?.[0]?.image_url)?.product_images?.[0]?.image_url;
@@ -53,7 +54,7 @@ export function LoginPage({ adminMode = false, vendorMode = false }: { adminMode
     e.preventDefault();
     setLoading(true);
     if (!isSupabaseConfigured) {
-      if (!import.meta.env.VITE_API_URL) {
+      if (!hasMarketplaceApi) {
         setLoading(false);
         dispatch(addToast({ title: 'Sign in is unavailable because no authentication backend is configured.', type: 'error' }));
         return;
@@ -61,7 +62,7 @@ export function LoginPage({ adminMode = false, vendorMode = false }: { adminMode
     }
     try {
       setRememberAuthSession(rememberMe);
-      if (!isSupabaseConfigured && import.meta.env.VITE_API_URL) {
+      if (!isSupabaseConfigured && hasMarketplaceApi) {
         const apiSession = await signInWithApi(email, password, adminMode ? 'admin' : isVendorMode ? 'vendor' : 'website', rememberMe);
         dispatch(setApiSession(apiSession.profile));
         await Promise.all([
@@ -147,10 +148,7 @@ export function LoginPage({ adminMode = false, vendorMode = false }: { adminMode
             <form onSubmit={handleLogin} className="mt-8 space-y-5">
               <div>
                 <label htmlFor="signin-email" className="text-sm font-semibold text-[#202B2A]">Email Address <span className="text-red-600">*</span></label>
-                <div className="relative mt-2">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#758B83]" />
-                  <input id="signin-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input-field h-12 pl-11" placeholder="Enter your email" />
-                </div>
+                <input id="signin-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input-field mt-2 h-12" placeholder="Enter your email" />
               </div>
               <div>
                 <div className="flex items-center justify-between gap-3">
@@ -158,8 +156,7 @@ export function LoginPage({ adminMode = false, vendorMode = false }: { adminMode
                   <Link to="/forgot-password" className="text-xs font-semibold text-[#123C3A] underline underline-offset-4 hover:text-[#B8794A]">Forgot password?</Link>
                 </div>
                 <div className="relative mt-2">
-                  <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#758B83]" />
-                  <input id="signin-password" type={showPassword ? 'text' : 'password'} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="input-field h-12 pl-11 pr-12" placeholder="Enter your password" />
+                  <input id="signin-password" type={showPassword ? 'text' : 'password'} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="input-field h-12 pl-4 pr-12" placeholder="Enter your password" />
                   <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((visible) => !visible)} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-[#52625D]">
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>

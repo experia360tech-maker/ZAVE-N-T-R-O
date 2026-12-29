@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="56" viewBox="0 0 240 56" fill="none">
+  <rect x="2" y="2" width="52" height="52" rx="13" fill="#123C3A"/>
+  <path d="M28 13.5 39 17v9.6c0 7.3-4.6 12.5-11 16-6.4-3.5-11-8.7-11-16V17l11-3.5Z" fill="#D5A56D"/>
+  <path d="m21.3 21.2 6.7 17 6.7-17h-4l-2.7 8-2.7-8h-4Z" fill="#123C3A"/>
+  <text x="68" y="39" fill="#123C3A" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="600" letter-spacing="-1.1">Madora</text>
+</svg>

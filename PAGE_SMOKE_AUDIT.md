@@ -26,7 +26,8 @@ Dynamic paths and policy routes not in this list were not manually rendered. The
 
 ## Runtime blockers
 
-- The configured REST API host failed DNS resolution in the prior API audit.
+- The REST API is now reachable and its health endpoint reports the database connected. However, the Vercel production origin receives no `Access-Control-Allow-Origin` response header, so browser catalog requests are blocked.
+- Vercel has no production environment variables, including `VITE_API_URL`; the hosted app does not call the live catalog API.
 - Supabase URL and anon key are absent from the current `.env`; many customer, admin, and seller pages require Supabase.
 - Protected pages need real role-specific sessions. The API login adapter does not hydrate the vendor/store records required by the seller dashboard.
 - This environment lacks the browser automation host and configured backend credentials, so rendered UI, responsive layouts, API-backed data, and submit flows remain unverified.

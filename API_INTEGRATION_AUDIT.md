@@ -4,9 +4,11 @@ Date: 2026-12-29
 
 ## Result
 
-**The documented Marketplace API is not fully integrated, and live API health could not be confirmed.** `API.md` documents 127 method/path rows. The frontend's REST client has only three operations: `POST /auth/login`, `GET /products`, and `GET /categories`. The login operation is also used for vendor/admin panel selection. The remaining contract is either implemented against a separate Supabase schema/Edge Functions or has no corresponding frontend flow.
+**The API service is running, but the Vercel website is not configured to use it and browser CORS blocks the Vercel origin.** `API.md` documents 127 method/path rows. The frontend's REST client has only three operations: `POST /auth/login`, `GET /products`, and `GET /categories`. The login operation is also used for vendor/admin panel selection. The remaining contract is either implemented against a separate Supabase schema/Edge Functions or has no corresponding frontend flow.
 
-The only live request attempted was the safe public health check, `GET /api/v1/health`. It failed during DNS lookup (`Could not resolve host`, HTTP status `000`), before an HTTP response. Therefore there is no evidence from this environment that the API server, database health, CORS, or any endpoint is working. No credentials or mutating requests were used.
+Current read-only checks returned HTTP 200 from `GET /api/v1/health` with `database: connected`, and HTTP 200 with data from `GET /api/v1/products?per_page=2` and `GET /api/v1/categories`. A prior health check failed during DNS lookup, but the host later resolved and these current requests succeeded. No credentials or mutating requests were used.
+
+The product endpoint returns `Access-Control-Allow-Origin: http://localhost:5173` for local development. It returns no `Access-Control-Allow-Origin` header for `https://madora-marketplace.vercel.app` or the GitHub Pages origin, so browsers will block those cross-origin catalog reads. Vercel also reports zero production environment variables, so the deployed frontend does not have `VITE_API_URL` configured. Supabase URL/anon key are missing from the workspace `.env` as well.
 
 ## Coverage by API.md group
 
@@ -17,7 +19,7 @@ The only live request attempted was the safe public health check, `GET /api/v1/h
 | Customer | 38 | No API client calls. Cart, address, checkout, order, return, review, wishlist, and profile code primarily targets Supabase. |
 | Vendor | 17 | No API client calls. Vendor UI targets Supabase tables/Edge Functions instead of the documented `/vendor/*` endpoints. |
 | Admin | 54 | No API client calls. Admin UI targets Supabase tables/Edge Functions instead of the documented `/admin/*` endpoints. |
-| Health and product image resource | 2 | Health was attempted and DNS failed. Image download endpoint is not integrated. |
+| Health and product image resource | 2 | Health is now HTTP 200 with connected database. Image download endpoint is not integrated. |
 
 Route counts above are taken from the route reference in the supplied `API.md`; they describe contract entries, not successful tests.
 
@@ -45,4 +47,4 @@ The supplied `FRONTEND.md` describes authenticated REST flows for customer accou
 
 ## Recommended next step
 
-Choose one backend as the source of truth. To follow the supplied API docs, implement a shared REST client with bearer session lifecycle and migrate catalog IDs, cart, checkout, orders, vendor, and admin screens together. Or configure Supabase and treat the API docs as a different contract, then stop presenting the two data models as interchangeable. After the chosen backend is reachable, run the documented Postman requests selectively with staging users and verify browser CORS and ownership boundaries.
+For the existing Vercel deployment, first add the public API origin as the Vercel Production `VITE_API_URL` variable, then update the API server's CORS allowlist for `https://madora-marketplace.vercel.app` (and the Vercel preview domain if needed). The backend source/config is not present in this workspace, so its CORS policy cannot be changed here. Separately choose one backend as the source of truth: to follow the supplied API docs, implement a shared REST client with bearer session lifecycle and migrate cart, checkout, orders, vendor, and admin screens; or configure Supabase and treat the REST API docs as a different contract. After that, run the documented Postman requests selectively with staging users and verify ownership boundaries.

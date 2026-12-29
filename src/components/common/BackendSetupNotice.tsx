@@ -1,8 +1,9 @@
 import { AlertTriangle } from 'lucide-react';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { hasMarketplaceApi } from '@/lib/apiBase';
 
 export function BackendSetupNotice() {
-  if (isSupabaseConfigured || import.meta.env.VITE_API_URL) return null;
+  if (isSupabaseConfigured || hasMarketplaceApi) return null;
 
   return (
     <div
