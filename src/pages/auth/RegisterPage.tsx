@@ -4,7 +4,6 @@ import { useDispatch } from 'react-redux';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { addToast } from '@/store/slices/uiSlice';
 import { AppDispatch } from '@/store';
-import { fetchSessionAndProfile } from '@/store/slices/authSlice';
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -19,18 +18,8 @@ export function RegisterPage() {
     e.preventDefault();
     setLoading(true);
     if (!isSupabaseConfigured) {
-      const demoUser = { id: 'demo-customer', email };
-      const demoProfile = {
-        id: demoUser.id, role: 'customer' as const, full_name: fullName, email, phone,
-        avatar_url: null, date_of_birth: null, gender: null, is_active: true, created_at: new Date().toISOString(),
-      };
-      localStorage.setItem('vl_demo_session', JSON.stringify({
-        user: demoUser, profile: demoProfile, vendor: null, store: null,
-      }));
-      await dispatch(fetchSessionAndProfile());
       setLoading(false);
-      dispatch(addToast({ title: 'Account created! Welcome to Verve & Loom.', type: 'success' }));
-      navigate('/dashboard');
+      dispatch(addToast({ title: 'Registration is unavailable until the authentication backend is configured.', type: 'error' }));
       return;
     }
     const { data, error } = await supabase.auth.signUp({
@@ -52,7 +41,7 @@ export function RegisterPage() {
     }
 
     if (data.session) {
-      dispatch(addToast({ title: 'Account created! Welcome to Verve & Loom.', type: 'success' }));
+      dispatch(addToast({ title: 'Account created! Welcome to Madora.', type: 'success' }));
       navigate('/dashboard');
     } else {
       dispatch(

@@ -6,7 +6,6 @@ import type { Brand, Category, Product, Store } from '@/types/database';
 import { ProductCard } from '@/components/common/ProductCard';
 import { getDiscountPercent } from '@/lib/format';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { demoBrands, demoCategories, demoProducts, demoStores } from '@/lib/demoData';
 
 const PAGE_SIZE = 12;
 
@@ -50,10 +49,10 @@ export function ShopPage() {
     async function loadCatalog() {
       setLoading(true);
       if (!isSupabaseConfigured) {
-        setProducts(demoProducts);
-        setCategories(demoCategories);
-        setBrands(demoBrands);
-        setStores(demoStores);
+        setProducts([]);
+        setCategories([]);
+        setBrands([]);
+        setStores([]);
         setLoading(false);
         return;
       }

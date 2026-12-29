@@ -1,10 +1,10 @@
-# Verve & Loom — Multi-Vendor Fashion & Lifestyle Marketplace
+# Madora — Multi-Vendor Fashion & Lifestyle Marketplace
 
 A complete, production-oriented multi-vendor fashion and lifestyle e-commerce application built with **React, TypeScript, Vite, Tailwind CSS, Redux Toolkit, React Router, Lucide React**, and **Supabase** (PostgreSQL, Auth, Storage, Edge Functions, and Row Level Security) with **Razorpay** and **Cash on Delivery (COD)** payments.
 
 ## Storefront
 
-Storefront URL: [https://prernaingale501-bit.github.io/verve_loom/](https://prernaingale501-bit.github.io/verve_loom/)
+Storefront URL: [https://prernaingale501-bit.github.io/ZAVE-N-T-R-O/](https://prernaingale501-bit.github.io/ZAVE-N-T-R-O/)
 
 To publish it the first time, enable **Settings → Pages → Build and deployment → Source: GitHub Actions** in the repository. The deployment workflow then publishes the site on pushes to `main`.
 

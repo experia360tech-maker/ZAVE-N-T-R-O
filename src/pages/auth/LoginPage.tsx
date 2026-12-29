@@ -21,48 +21,8 @@ export function LoginPage({ adminMode = false }: { adminMode?: boolean }) {
     e.preventDefault();
     setLoading(true);
     if (!isSupabaseConfigured) {
-      const role = adminMode
-        ? 'admin'
-        : email.includes('vendor')
-          ? 'vendor'
-          : 'customer';
-      if (password.length < 6) {
-        setLoading(false);
-        dispatch(addToast({ title: 'Password must be at least 6 characters', type: 'error' }));
-        return;
-      }
-      const demoUser = { id: `demo-${role}`, email };
-      const demoProfile = {
-        id: demoUser.id,
-        role,
-        full_name: adminMode ? 'Marketplace Admin' : role === 'vendor' ? 'Aaranya Studio' : 'Diya Sharma',
-        email,
-        phone: '+91 98200 00000',
-        avatar_url: null,
-        date_of_birth: null,
-        gender: null,
-        is_active: true,
-        created_at: new Date().toISOString(),
-      };
-      const demoVendor = role === 'vendor'
-        ? { id: 'demo-vendor', user_id: demoUser.id, status: 'approved', rejection_reason: null, admin_notes: null, commission_rate: 10, approved_at: new Date().toISOString(), created_at: new Date().toISOString() }
-        : null;
-      const demoStore = role === 'vendor'
-        ? { id: 'demo-store', vendor_id: 'demo-vendor', name: 'Aaranya Atelier', slug: 'aaranya-atelier', description: 'Demo artisan boutique', logo_url: null, banner_url: null, contact_email: email, contact_phone: '+91 98200 00000', address: null, city: 'Jaipur', state: 'Rajasthan', pin_code: '302001', is_active: true, is_featured: true, rating_avg: 4.8, total_sales: 1240 }
-        : null;
-      localStorage.setItem('vl_demo_session', JSON.stringify({
-        user: demoUser,
-        profile: demoProfile,
-        vendor: demoVendor,
-        store: demoStore,
-      }));
-      await dispatch(fetchSessionAndProfile());
-      dispatch(syncCartFromSupabase(demoUser.id));
-      dispatch(fetchWishlist(demoUser.id));
       setLoading(false);
-      dispatch(addToast({ title: `Welcome back, ${demoProfile.full_name}!`, type: 'success' }));
-      const redirect = searchParams.get('redirect');
-      navigate(redirect || (role === 'admin' ? '/admin' : role === 'vendor' ? '/vendor' : '/dashboard'));
+      dispatch(addToast({ title: 'Sign in is unavailable until the authentication backend is configured.', type: 'error' }));
       return;
     }
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -146,7 +106,7 @@ export function LoginPage({ adminMode = false }: { adminMode?: boolean }) {
 
         {!adminMode && (
           <div className="mt-6 border-t border-[#E9E3D8] pt-4 text-center text-sm text-[#758B83]">
-            New to Verve & Loom?{' '}
+            New to Madora?{' '}
             <Link to="/register" className="font-semibold text-[#123C3A] hover:underline">
               Create an account
             </Link>

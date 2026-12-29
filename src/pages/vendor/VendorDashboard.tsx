@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   LayoutDashboard, Store as StoreIcon, Package, ShoppingBag, Wallet, Settings,
-  Plus, Trash2, Edit3, Download, LogOut
+  Plus, Trash2, Edit3, Download, LogOut, Star
 } from 'lucide-react';
 import { RootState, AppDispatch } from '@/store';
 import { supabase } from '@/lib/supabase';
@@ -12,7 +12,7 @@ import { addToast } from '@/store/slices/uiSlice';
 import { setStore, signOutUser } from '@/store/slices/authSlice';
 import type { Brand, Category, Product } from '@/types/database';
 
-type VendorTab = 'overview' | 'store' | 'products' | 'orders' | 'earnings' | 'settings';
+type VendorTab = 'overview' | 'store' | 'products' | 'orders' | 'reviews' | 'earnings' | 'settings';
 
 export function VendorDashboard() {
   const navigate = useNavigate();
@@ -20,6 +20,9 @@ export function VendorDashboard() {
   const { user, profile, vendor, store } = useSelector((s: RootState) => s.auth);
 
   const [tab, setTab] = useState<VendorTab>('overview');
+  const [dashboardRange, setDashboardRange] = useState('30d');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
   const [products, setProducts] = useState<Product[]>([]);
   const [suborders, setSuborders] = useState<any[]>([]);
   const [commissions, setCommissions] = useState<any[]>([]);
@@ -27,6 +30,8 @@ export function VendorDashboard() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [returns, setReturns] = useState<any[]>([]);
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [reviewReplies, setReviewReplies] = useState<Record<string, string>>({});
 
   // Store form
   const [storeForm, setStoreForm] = useState({
@@ -73,7 +78,7 @@ export function VendorDashboard() {
   useEffect(() => {
     if (!vendor) return;
     async function loadVendorData() {
-      const [pRes, sRes, cRes, payRes, catRes, brRes, retRes] = await Promise.all([
+      const [pRes, sRes, cRes, payRes, catRes, brRes, retRes, revRes] = await Promise.all([
         supabase
           .from('products')
           .select('*, product_images(*), product_variants(*), categories(name), brands(name)')
@@ -89,6 +94,7 @@ export function VendorDashboard() {
         supabase.from('categories').select('*').order('name'),
         supabase.from('brands').select('*').order('name'),
         supabase.from('returns').select('*').eq('vendor_id', vendor!.id).order('created_at', { ascending: false }),
+        supabase.from('reviews').select('*, products!inner(name)').eq('products.vendor_id', vendor!.id).eq('moderation_status', 'published').order('created_at', { ascending: false }),
       ]);
       if (pRes.data) setProducts(pRes.data as Product[]);
       if (sRes.data) setSuborders(sRes.data);
@@ -97,21 +103,45 @@ export function VendorDashboard() {
       if (catRes.data) setCategories(catRes.data);
       if (brRes.data) setBrands(brRes.data);
       if (retRes.data) setReturns(retRes.data);
+      if (revRes.data) setReviews(revRes.data);
     }
     loadVendorData();
   }, [vendor]);
 
   if (!vendor || !store) return null;
 
-  const totalSales = suborders
+  const now = new Date();
+  const rangeStart = new Date(now);
+  if (dashboardRange === 'today') rangeStart.setHours(0, 0, 0, 0);
+  else if (dashboardRange === 'yesterday') { rangeStart.setDate(rangeStart.getDate() - 1); rangeStart.setHours(0, 0, 0, 0); }
+  else if (dashboardRange === '7d') { rangeStart.setDate(rangeStart.getDate() - 6); rangeStart.setHours(0, 0, 0, 0); }
+  else if (dashboardRange === '30d') { rangeStart.setDate(rangeStart.getDate() - 29); rangeStart.setHours(0, 0, 0, 0); }
+  else if (dashboardRange === '90d') { rangeStart.setDate(rangeStart.getDate() - 89); rangeStart.setHours(0, 0, 0, 0); }
+  else if (dashboardRange === 'this_month') { rangeStart.setDate(1); rangeStart.setHours(0, 0, 0, 0); }
+  else if (dashboardRange === 'last_month') { rangeStart.setMonth(rangeStart.getMonth() - 1, 1); rangeStart.setHours(0, 0, 0, 0); }
+  else if (dashboardRange === 'this_year') { rangeStart.setMonth(0, 1); rangeStart.setHours(0, 0, 0, 0); }
+  const inDashboardRange = (createdAt?: string) => {
+    if (!createdAt) return false;
+    const created = new Date(createdAt);
+    if (dashboardRange === 'custom') {
+      const start = customFrom ? new Date(`${customFrom}T00:00:00`) : null;
+      const end = customTo ? new Date(`${customTo}T23:59:59.999`) : null;
+      return (!start || created >= start) && (!end || created <= end);
+    }
+    return created >= rangeStart && created <= now;
+  };
+  const rangeSuborders = suborders.filter((suborder) => inDashboardRange(suborder.created_at));
+  const rangeCommissions = commissions.filter((commission) => inDashboardRange(commission.created_at));
+  const totalSales = rangeSuborders
     .filter((s) => s.status !== 'cancelled')
     .reduce((sum, s) => sum + Number(s.total_amount), 0);
-  const grossEarnings = commissions.reduce((sum, c) => sum + Number(c.order_amount), 0);
-  const totalCommission = commissions.reduce((sum, c) => sum + Number(c.commission_amount), 0);
-  const netEarnings = commissions.reduce((sum, c) => sum + Number(c.net_vendor_amount), 0);
+  const grossEarnings = rangeCommissions.reduce((sum, c) => sum + Number(c.order_amount), 0);
+  const totalCommission = rangeCommissions.reduce((sum, c) => sum + Number(c.commission_amount), 0);
+  const netEarnings = rangeCommissions.reduce((sum, c) => sum + Number(c.net_vendor_amount), 0);
+  const allTimeNetEarnings = commissions.reduce((sum, c) => sum + Number(c.net_vendor_amount), 0);
   const paidPayouts = payouts.filter((p) => p.status === 'paid').reduce((s, p) => s + Number(p.amount), 0);
   const pendingPayouts = payouts.filter((p) => p.status === 'pending' || p.status === 'approved').reduce((s, p) => s + Number(p.amount), 0);
-  const availableToWithdraw = Math.max(0, netEarnings - paidPayouts - pendingPayouts);
+  const availableToWithdraw = Math.max(0, allTimeNetEarnings - paidPayouts - pendingPayouts);
 
   const lowStockProducts = products.filter((p) =>
     (p.product_variants ?? []).some((v) => v.stock_qty <= 5)
@@ -148,7 +178,7 @@ export function VendorDashboard() {
       sale_price: prodForm.sale_price ? Number(prodForm.sale_price) : null,
       sku: prodForm.sku,
       is_published: prodForm.is_published,
-      approval_status: 'approved',
+      ...(editingProductId ? {} : { approval_status: 'pending' }),
     };
 
     let productId = editingProductId;
@@ -210,7 +240,41 @@ export function VendorDashboard() {
 
     setProductModalOpen(false);
     setEditingProductId(null);
-    dispatch(addToast({ title: editingProductId ? 'Product updated' : 'Product published!', type: 'success' }));
+    dispatch(addToast({ title: editingProductId ? 'Product submitted for review' : 'Product submitted for review', type: 'success' }));
+  };
+
+  const saveReviewReply = async (review: any) => {
+    const reply = (reviewReplies[review.id] ?? review.vendor_reply ?? '').trim();
+    if (!reply) {
+      dispatch(addToast({ title: 'Enter a reply or use Remove reply', type: 'error' }));
+      return;
+    }
+    const { data, error } = await supabase.from('reviews')
+      .update({ vendor_reply: reply })
+      .eq('id', review.id)
+      .select('id, vendor_reply, vendor_replied_at')
+      .single();
+    if (error || !data) {
+      dispatch(addToast({ title: error?.message ?? 'Could not save review reply', type: 'error' }));
+      return;
+    }
+    setReviews((prev) => prev.map((item) => item.id === review.id ? { ...item, ...data } : item));
+    dispatch(addToast({ title: 'Reply saved', type: 'success' }));
+  };
+
+  const removeReviewReply = async (review: any) => {
+    if (!window.confirm('Remove your reply from this review?')) return;
+    const { data, error } = await supabase.from('reviews')
+      .update({ vendor_reply: null })
+      .eq('id', review.id)
+      .select('id, vendor_reply, vendor_replied_at')
+      .single();
+    if (error || !data) {
+      dispatch(addToast({ title: error?.message ?? 'Could not remove review reply', type: 'error' }));
+      return;
+    }
+    setReviews((prev) => prev.map((item) => item.id === review.id ? { ...item, ...data } : item));
+    setReviewReplies((prev) => ({ ...prev, [review.id]: '' }));
   };
 
   const handleUpdateSuborderStatus = async (subId: string, status: string) => {
@@ -271,6 +335,7 @@ export function VendorDashboard() {
     { key: 'store', label: 'Store Management', icon: StoreIcon },
     { key: 'products', label: 'Products & Inventory', icon: Package },
     { key: 'orders', label: 'Orders & Fulfillment', icon: ShoppingBag },
+    { key: 'reviews', label: 'Customer Reviews', icon: Star },
     { key: 'earnings', label: 'Earnings & Payouts', icon: Wallet },
     { key: 'settings', label: 'Vendor Settings', icon: Settings },
   ];
@@ -314,6 +379,17 @@ export function VendorDashboard() {
         <main className="lg:col-span-9 space-y-6">
           {tab === 'overview' && (
             <>
+              <div className="card-surface flex flex-wrap items-end gap-3 p-4">
+                <label className="text-xs font-semibold uppercase text-[#758B83]">Dashboard range
+                  <select value={dashboardRange} onChange={(e) => setDashboardRange(e.target.value)} className="input-field mt-1 block w-auto py-2 normal-case">
+                    <option value="today">Today</option><option value="yesterday">Yesterday</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="90d">Last 90 days</option><option value="this_month">This month</option><option value="last_month">Last month</option><option value="this_year">This year</option><option value="custom">Custom range</option>
+                  </select>
+                </label>
+                {dashboardRange === 'custom' && <>
+                  <label className="text-xs font-semibold uppercase text-[#758B83]">From<input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="input-field mt-1 block" /></label>
+                  <label className="text-xs font-semibold uppercase text-[#758B83]">To<input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="input-field mt-1 block" /></label>
+                </>}
+              </div>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div className="card-surface p-5">
                   <p className="text-xs uppercase text-[#758B83]">Total Sales</p>
@@ -325,7 +401,7 @@ export function VendorDashboard() {
                 </div>
                 <div className="card-surface p-5">
                   <p className="text-xs uppercase text-[#758B83]">Suborders</p>
-                  <p className="mt-1 font-display text-2xl font-bold text-[#123C3A]">{suborders.length}</p>
+                  <p className="mt-1 font-display text-2xl font-bold text-[#123C3A]">{rangeSuborders.length}</p>
                 </div>
                 <div className="card-surface p-5">
                   <p className="text-xs uppercase text-[#758B83]">Low Stock Alerts</p>
@@ -336,22 +412,22 @@ export function VendorDashboard() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="card-surface p-4 text-sm">
                   <span className="text-[#758B83]">Pending / Processing:</span>{' '}
-                  <strong>{suborders.filter((s) => ['pending', 'confirmed', 'processing', 'packed'].includes(s.status)).length}</strong>
+                  <strong>{rangeSuborders.filter((s) => ['pending', 'confirmed', 'processing', 'packed'].includes(s.status)).length}</strong>
                 </div>
                 <div className="card-surface p-4 text-sm">
                   <span className="text-[#758B83]">Completed / Delivered:</span>{' '}
-                  <strong>{suborders.filter((s) => s.status === 'delivered').length}</strong>
+                  <strong>{rangeSuborders.filter((s) => s.status === 'delivered').length}</strong>
                 </div>
                 <div className="card-surface p-4 text-sm">
                   <span className="text-[#758B83]">Cancelled:</span>{' '}
-                  <strong>{suborders.filter((s) => s.status === 'cancelled').length}</strong>
+                  <strong>{rangeSuborders.filter((s) => s.status === 'cancelled').length}</strong>
                 </div>
               </div>
 
               <div className="card-surface p-6">
                 <h2 className="font-display text-2xl font-bold text-[#123C3A]">Recent Store Orders</h2>
                 <div className="mt-4 divide-y divide-[#E9E3D8] text-sm">
-                  {suborders.slice(0, 5).map((s) => (
+                  {rangeSuborders.slice(0, 5).map((s) => (
                     <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                       <span className="font-bold text-[#123C3A]">{s.suborder_number}</span>
                       <span className="rounded-full bg-[#E9E3D8] px-2.5 py-0.5 text-xs uppercase">{s.status}</span>
@@ -425,9 +501,10 @@ export function VendorDashboard() {
                           <td className="p-3.5 font-semibold">{formatINR(p.sale_price ?? p.price)}</td>
                           <td className="p-3.5">{stock}</td>
                           <td className="p-3.5">
-                            <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${p.is_published ? 'bg-[#123C3A]/10 text-[#123C3A]' : 'bg-[#E9E3D8]'}`}>
-                              {p.is_published ? 'Published' : 'Draft'}
+                            <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${p.approval_status === 'approved' && p.is_published ? 'bg-[#123C3A]/10 text-[#123C3A]' : 'bg-[#E9E3D8]'}`}>
+                              {p.approval_status === 'pending' ? 'Pending review' : p.approval_status === 'rejected' ? 'Rejected' : p.is_published ? 'Published' : 'Draft'}
                             </span>
+                            {p.rejection_reason && <p className="mt-1 max-w-xs text-xs text-[#B95D50]">{p.rejection_reason}</p>}
                           </td>
                           <td className="p-3.5 text-right space-x-2">
                             <button
@@ -448,7 +525,9 @@ export function VendorDashboard() {
                             </button>
                             <button
                               onClick={async () => {
-                                await supabase.from('products').delete().eq('id', p.id);
+                                if (!window.confirm(`Delete product ${p.name}?`)) return;
+                                const { error } = await supabase.from('products').delete().eq('id', p.id);
+                                if (error) { dispatch(addToast({ title: error.message, type: 'error' })); return; }
                                 setProducts((prev) => prev.filter((x) => x.id !== p.id));
                                 dispatch(addToast({ title: 'Product deleted', type: 'info' }));
                               }}
@@ -536,22 +615,49 @@ export function VendorDashboard() {
                         <select
                           value={r.status}
                           onChange={async (e) => {
-                            await supabase.from('returns').update({ status: e.target.value }).eq('id', r.id);
-                            setReturns((prev) => prev.map((x) => (x.id === r.id ? { ...x, status: e.target.value } : x)));
+                            const { data, error } = await supabase.from('returns').update({ status: e.target.value }).eq('id', r.id).select('*').single();
+                            if (error || !data) {
+                              dispatch(addToast({ title: error?.message ?? 'Return status update failed', type: 'error' }));
+                              return;
+                            }
+                            setReturns((prev) => prev.map((x) => (x.id === r.id ? data : x)));
                           }}
                           className="input-field w-auto py-1 text-xs"
                         >
-                          <option value="requested">Requested</option>
-                          <option value="approved">Approved</option>
-                          <option value="picked_up">Picked Up</option>
-                          <option value="completed">Completed</option>
-                          <option value="rejected">Rejected</option>
+                          <option value={r.status}>{r.status.replace('_', ' ')}</option>
+                          {r.status === 'approved' && <option value="picked_up">Mark Picked Up</option>}
+                          {r.status === 'picked_up' && <option value="completed">Complete Vendor Return</option>}
                         </select>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {tab === 'reviews' && (
+            <div className="card-surface p-6">
+              <h2 className="font-display text-2xl font-bold text-[#123C3A]">Customer Reviews ({reviews.length})</h2>
+              <div className="mt-4 divide-y divide-[#E9E3D8]">
+                {reviews.map((review) => (
+                  <article key={review.id} className="space-y-3 py-4">
+                    <div>
+                      <p className="font-semibold text-[#123C3A]">{review.products?.name} · {'★'.repeat(review.rating)}</p>
+                      {review.title && <p className="mt-1 font-medium">{review.title}</p>}
+                      <p className="mt-1 text-sm">{review.comment}</p>
+                      {review.vendor_replied_at && <p className="mt-1 text-xs text-[#758B83]">Replied {new Date(review.vendor_replied_at).toLocaleDateString()}</p>}
+                    </div>
+                    <label className="block text-xs font-semibold uppercase text-[#758B83]" htmlFor={`reply-${review.id}`}>Your reply</label>
+                    <textarea id={`reply-${review.id}`} rows={3} maxLength={1000} value={reviewReplies[review.id] ?? review.vendor_reply ?? ''} onChange={(e) => setReviewReplies((prev) => ({ ...prev, [review.id]: e.target.value }))} className="input-field" placeholder="Reply to this customer" />
+                    <div className="flex flex-wrap gap-2">
+                      <button onClick={() => void saveReviewReply(review)} className="btn-primary py-2 text-xs">Save reply</button>
+                      {review.vendor_reply && <button onClick={() => void removeReviewReply(review)} className="btn-outline py-2 text-xs">Remove reply</button>}
+                    </div>
+                  </article>
+                ))}
+                {reviews.length === 0 && <p className="py-5 text-sm text-[#758B83]">No published reviews for your products yet.</p>}
+              </div>
             </div>
           )}
 

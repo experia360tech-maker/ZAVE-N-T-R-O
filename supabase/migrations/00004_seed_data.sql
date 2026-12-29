@@ -9,7 +9,7 @@ INSERT INTO public.website_settings (
   default_commission_rate, flat_shipping_fee, free_shipping_threshold, tax_rate
 )
 SELECT
-  'Verve & Loom',
+  'Madora',
   'concierge@verveandloom.in',
   '+91 22 4890 1200',
   '14 Kala Ghoda Heritage Lane, Fort, Mumbai 400001',
@@ -118,7 +118,7 @@ INSERT INTO public.fashion_blogs (title, slug, excerpt, content, cover_image, au
     'Ayurvedic Botanicals: Clean Skincare Rituals for Humid Seasons',
     'ayurvedic-botanicals-humid-seasons',
     'Why cold-pressed vetiver, saffron, and rosewater formulations are replacing heavy synthetic creams.',
-    'Humid weather demands lightweight hydration that respects the skin barrier. Small-batch apothecaries on Verve & Loom macerate wild-harvested botanicals in copper vessels to preserve active phytonutrients without silicones or synthetic fragrance.',
+    'Humid weather demands lightweight hydration that respects the skin barrier. Small-batch apothecaries on Madora macerate wild-harvested botanicals in copper vessels to preserve active phytonutrients without silicones or synthetic fragrance.',
     'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=1000&q=80',
     'Dr. Kavya Nair',
     'Clean Beauty'

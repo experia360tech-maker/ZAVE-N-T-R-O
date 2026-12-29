@@ -11,7 +11,7 @@ export function HelpCenterPage() {
   const faqs = [
     {
       q: 'How do multi-vendor orders ship?',
-      a: 'When you purchase from multiple boutiques in one bag, Verve & Loom splits your order into dedicated atelier suborders so each vendor dispatches directly with independent tracking.',
+      a: 'When you purchase from multiple boutiques in one bag, Madora splits your order into dedicated atelier suborders so each vendor dispatches directly with independent tracking.',
     },
     {
       q: 'What payment methods are supported?',

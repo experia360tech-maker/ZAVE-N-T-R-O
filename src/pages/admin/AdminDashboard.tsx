@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   LayoutDashboard, Store, Users, Package, ShoppingBag, FolderTree, Tag,
-  Percent, Wallet, Ticket, Image as ImageIcon, BarChart3, Settings, Bell,
+  Percent, Wallet, Ticket, Image as ImageIcon, BarChart3, Settings, Bell, RotateCcw, Star,
   Download, LogOut, Check, X, Ban, RefreshCw
 } from 'lucide-react';
 import { AppDispatch } from '@/store';
@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { exportToCSV, formatINR, slugify } from '@/lib/format';
 import { addToast } from '@/store/slices/uiSlice';
 import { signOutUser } from '@/store/slices/authSlice';
+import type { Subcategory } from '@/types/database';
 
 type AdminTab =
   | 'overview'
@@ -18,6 +19,8 @@ type AdminTab =
   | 'customers'
   | 'products'
   | 'orders'
+  | 'returns'
+  | 'reviews'
   | 'categories'
   | 'brands'
   | 'commissions'
@@ -28,6 +31,11 @@ type AdminTab =
   | 'settings'
   | 'notifications';
 
+const toDateTimeLocal = (value: string | Date) => {
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
 export function AdminDashboard() {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
@@ -37,7 +45,11 @@ export function AdminDashboard() {
   const [customers, setCustomers] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
+  const [returns, setReturns] = useState<any[]>([]);
+  const [refunds, setRefunds] = useState<any[]>([]);
+  const [reviews, setReviews] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
+  const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
   const [brands, setBrands] = useState<any[]>([]);
   const [commissions, setCommissions] = useState<any[]>([]);
   const [payouts, setPayouts] = useState<any[]>([]);
@@ -54,26 +66,42 @@ export function AdminDashboard() {
   const [payoutRefMap, setPayoutRefMap] = useState<Record<string, string>>({});
   const [orderSearch, setOrderSearch] = useState('');
   const [customerSearch, setCustomerSearch] = useState('');
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
+  const [productFilter, setProductFilter] = useState('all');
+  const [dashboardRange, setDashboardRange] = useState('month');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
+  const [productReject, setProductReject] = useState<{ id: string; reason: string } | null>(null);
+  const [returnNotes, setReturnNotes] = useState<Record<string, string>>({});
 
   // Forms for Category, Brand, Coupon, Banner
   const [newCat, setNewCat] = useState({ name: '', description: '', image_url: '', commission_rate: '12' });
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
+  const [newSubcategory, setNewSubcategory] = useState({ category_id: '', name: '', description: '' });
   const [newBrand, setNewBrand] = useState({ name: '', description: '' });
   const [newCoupon, setNewCoupon] = useState({
     code: '', description: '', discount_type: 'percentage', discount_value: '15',
     min_order_value: '1500', max_discount: '1000', usage_limit: '100',
+    start_date: toDateTimeLocal(new Date()),
+    expiry_date: toDateTimeLocal(new Date(Date.now() + 90 * 86400000)),
   });
+  const [editingCouponId, setEditingCouponId] = useState<string | null>(null);
   const [newBanner, setNewBanner] = useState({
     title: '', subtitle: '', cta_text: 'Shop Now', cta_link: '/shop', image_url: '', placement: 'hero',
   });
 
   async function loadAdminData() {
-    const [vRes, cRes, pRes, oRes, catRes, brRes, comRes, payRes, coupRes, banRes, nRes, tRes, setRes] =
+    const [vRes, cRes, pRes, oRes, retRes, refRes, revRes, catRes, subcatRes, brRes, comRes, payRes, coupRes, banRes, nRes, tRes, setRes] =
       await Promise.all([
         supabase.from('vendors').select('*, profiles(full_name, email), stores(*), vendor_applications(*), vendor_documents(*)').order('created_at', { ascending: false }),
         supabase.from('profiles').select('*').eq('role', 'customer').order('created_at', { ascending: false }),
         supabase.from('products').select('*, categories(name), stores(name)').order('created_at', { ascending: false }),
         supabase.from('orders').select('*, profiles(full_name, email), suborders(*, stores(name))').order('created_at', { ascending: false }),
+        supabase.from('returns').select('*, profiles(full_name, email), orders(order_number), suborders(suborder_number, stores(name)), order_items(product_name, quantity)').order('created_at', { ascending: false }),
+        supabase.from('refunds').select('*, profiles(full_name, email), orders(order_number)').order('created_at', { ascending: false }),
+        supabase.from('reviews').select('*, profiles(full_name, email), products(name, stores(name))').order('created_at', { ascending: false }),
         supabase.from('categories').select('*').order('display_order'),
+        supabase.from('subcategories').select('*, categories(name)').order('display_order'),
         supabase.from('brands').select('*').order('name'),
         supabase.from('commissions').select('*, vendors(stores(name))').order('created_at', { ascending: false }),
         supabase.from('payouts').select('*, vendors(stores(name))').order('requested_at', { ascending: false }),
@@ -88,7 +116,11 @@ export function AdminDashboard() {
     if (cRes.data) setCustomers(cRes.data);
     if (pRes.data) setProducts(pRes.data);
     if (oRes.data) setOrders(oRes.data);
+    if (retRes.data) setReturns(retRes.data);
+    if (refRes.data) setRefunds(refRes.data);
+    if (revRes.data) setReviews(revRes.data);
     if (catRes.data) setCategories(catRes.data);
+    if (subcatRes.data) setSubcategories(subcatRes.data as Subcategory[]);
     if (brRes.data) setBrands(brRes.data);
     if (comRes.data) setCommissions(comRes.data);
     if (payRes.data) setPayouts(payRes.data);
@@ -103,9 +135,45 @@ export function AdminDashboard() {
     loadAdminData();
   }, []);
 
-  const totalRevenue = orders.filter((o) => o.order_status !== 'cancelled').reduce((s, o) => s + Number(o.total_amount), 0);
-  const totalCommissions = commissions.reduce((s, c) => s + Number(c.commission_amount), 0);
+  const now = new Date();
+  const rangeStart = new Date(now);
+  if (dashboardRange === 'today') rangeStart.setHours(0, 0, 0, 0);
+  else if (dashboardRange === 'week') { rangeStart.setDate(rangeStart.getDate() - 6); rangeStart.setHours(0, 0, 0, 0); }
+  else if (dashboardRange === 'month') { rangeStart.setDate(1); rangeStart.setHours(0, 0, 0, 0); }
+  else if (dashboardRange === 'year') { rangeStart.setMonth(0, 1); rangeStart.setHours(0, 0, 0, 0); }
+  const dashboardOrders = orders.filter((order) => {
+    const created = new Date(order.created_at);
+    if (dashboardRange === 'custom') {
+      const start = customFrom ? new Date(`${customFrom}T00:00:00`) : null;
+      const end = customTo ? new Date(`${customTo}T23:59:59.999`) : null;
+      return (!start || created >= start) && (!end || created <= end);
+    }
+    return created >= rangeStart && created <= now;
+  });
+  const dashboardCommissions = commissions.filter((commission) => {
+    const created = new Date(commission.created_at);
+    if (dashboardRange === 'custom') {
+      const start = customFrom ? new Date(`${customFrom}T00:00:00`) : null;
+      const end = customTo ? new Date(`${customTo}T23:59:59.999`) : null;
+      return (!start || created >= start) && (!end || created <= end);
+    }
+    return created >= rangeStart && created <= now;
+  });
+  const totalRevenue = dashboardOrders.filter((o) => o.payment_status === 'paid' && o.order_status !== 'cancelled').reduce((s, o) => s + Number(o.total_amount), 0);
+  const totalCommissions = dashboardCommissions.reduce((s, c) => s + Number(c.commission_amount), 0);
   const pendingPayoutsTotal = payouts.filter((p) => p.status === 'pending').reduce((s, p) => s + Number(p.amount), 0);
+  const selectedCustomer = customers.find((customer) => customer.id === selectedCustomerId);
+  const selectedCustomerOrders = orders.filter((order) => order.customer_id === selectedCustomerId);
+  const trendMap = new Map<string, { orders: number; revenue: number }>();
+  for (const order of dashboardOrders) {
+    const day = new Date(order.created_at).toLocaleDateString('en-CA');
+    const point = trendMap.get(day) ?? { orders: 0, revenue: 0 };
+    point.orders += 1;
+    if (order.payment_status === 'paid' && order.order_status !== 'cancelled') point.revenue += Number(order.total_amount);
+    trendMap.set(day, point);
+  }
+  const trend = [...trendMap.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-14);
+  const maxTrendRevenue = Math.max(1, ...trend.map(([, value]) => value.revenue));
 
   const handleVendorAction = async (
     vendorId: string,
@@ -146,12 +214,69 @@ export function AdminDashboard() {
     loadAdminData();
   };
 
+  const moderateProduct = async (productId: string, status: 'approved' | 'rejected', reason?: string) => {
+    if (status === 'rejected' && !reason?.trim()) {
+      dispatch(addToast({ title: 'Please provide a rejection reason', type: 'error' }));
+      return;
+    }
+    const { data, error } = await supabase
+      .from('products')
+      .update({ approval_status: status, rejection_reason: status === 'rejected' ? reason!.trim() : null })
+      .eq('id', productId)
+      .select('id, approval_status, rejection_reason')
+      .single();
+    if (error || !data) {
+      dispatch(addToast({ title: error?.message ?? 'Product moderation failed', type: 'error' }));
+      return;
+    }
+    setProducts((prev) => prev.map((product) => product.id === productId ? { ...product, ...data } : product));
+    setProductReject(null);
+    dispatch(addToast({ title: `Product ${status}`, type: 'success' }));
+  };
+
+  const updateReturn = async (request: any, status: string) => {
+    const notes = returnNotes[request.id]?.trim() ?? request.admin_notes ?? '';
+    if (status === 'rejected' && notes.length < 4) {
+      dispatch(addToast({ title: 'Add a reason before rejecting a return', type: 'error' }));
+      return;
+    }
+    const { data, error } = await supabase.from('returns')
+      .update({ status, admin_notes: notes || null })
+      .eq('id', request.id)
+      .select('*')
+      .single();
+    if (error || !data) {
+      dispatch(addToast({ title: error?.message ?? 'Return update failed', type: 'error' }));
+      return;
+    }
+    setReturns((prev) => prev.map((item) => item.id === request.id ? { ...item, ...data } : item));
+  };
+
+  const moderateReview = async (review: any, status: 'published' | 'hidden', reason = '') => {
+    if (status === 'hidden' && reason.trim().length < 4) {
+      dispatch(addToast({ title: 'Add a moderation reason before hiding a review', type: 'error' }));
+      return;
+    }
+    const { data, error } = await supabase.from('reviews')
+      .update({ moderation_status: status, moderation_reason: status === 'hidden' ? reason.trim() : null })
+      .eq('id', review.id)
+      .select('*')
+      .single();
+    if (error || !data) {
+      dispatch(addToast({ title: error?.message ?? 'Review moderation failed', type: 'error' }));
+      return;
+    }
+    setReviews((prev) => prev.map((item) => item.id === review.id ? { ...item, ...data } : item));
+  };
+
   const navItems: { key: AdminTab; label: string; icon: any }[] = [
     { key: 'overview', label: 'Overview', icon: LayoutDashboard },
     { key: 'vendors', label: 'Vendor Management', icon: Store },
     { key: 'customers', label: 'Customers & Support', icon: Users },
     { key: 'products', label: 'Products', icon: Package },
     { key: 'orders', label: 'Orders', icon: ShoppingBag },
+    { key: 'returns', label: 'Returns', icon: RotateCcw },
+    { key: 'reviews', label: 'Reviews', icon: Star },
     { key: 'categories', label: 'Categories', icon: FolderTree },
     { key: 'brands', label: 'Brands', icon: Tag },
     { key: 'commissions', label: 'Commissions', icon: Percent },
@@ -201,9 +326,20 @@ export function AdminDashboard() {
         <main className="lg:col-span-9 space-y-6">
           {tab === 'overview' && (
             <>
+              <div className="card-surface flex flex-wrap items-end gap-3 p-4">
+                <label className="text-xs font-semibold uppercase text-[#758B83]">Dashboard range
+                  <select value={dashboardRange} onChange={(e) => setDashboardRange(e.target.value)} className="input-field mt-1 block w-auto py-2 normal-case">
+                    <option value="today">Today</option><option value="week">Last 7 days</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom range</option>
+                  </select>
+                </label>
+                {dashboardRange === 'custom' && <>
+                  <label className="text-xs font-semibold uppercase text-[#758B83]">From<input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="input-field mt-1 block" /></label>
+                  <label className="text-xs font-semibold uppercase text-[#758B83]">To<input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="input-field mt-1 block" /></label>
+                </>}
+              </div>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div className="card-surface p-5">
-                  <p className="text-xs uppercase text-[#758B83]">Total Revenue</p>
+                  <p className="text-xs uppercase text-[#758B83]">Paid Revenue</p>
                   <p className="mt-1 font-display text-2xl font-bold text-[#123C3A]">{formatINR(totalRevenue)}</p>
                 </div>
                 <div className="card-surface p-5">
@@ -223,10 +359,22 @@ export function AdminDashboard() {
               </div>
 
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 text-sm">
-                <div className="card-surface p-4"><span className="text-[#758B83]">Orders:</span> <strong>{orders.length}</strong></div>
+                <div className="card-surface p-4"><span className="text-[#758B83]">Orders in range:</span> <strong>{dashboardOrders.length}</strong></div>
+                <div className="card-surface p-4"><span className="text-[#758B83]">Pending orders:</span> <strong>{dashboardOrders.filter((order) => order.order_status === 'pending').length}</strong></div>
                 <div className="card-surface p-4"><span className="text-[#758B83]">Customers:</span> <strong>{customers.length}</strong></div>
                 <div className="card-surface p-4"><span className="text-[#758B83]">Approved Vendors:</span> <strong>{vendors.filter((v) => v.status === 'approved').length}</strong></div>
                 <div className="card-surface p-4"><span className="text-[#758B83]">Live Products:</span> <strong>{products.length}</strong></div>
+              </div>
+
+              <div className="card-surface p-6">
+                <h2 className="font-display text-xl font-bold text-[#123C3A]">Daily order and paid revenue trend</h2>
+                {trend.length === 0 ? <p className="mt-4 text-sm text-[#758B83]">No order activity in this range.</p> : <div className="mt-4 flex items-end gap-2 overflow-x-auto pb-2" role="img" aria-label="Daily orders and paid revenue for the selected date range">
+                  {trend.map(([day, value]) => <div key={day} className="flex min-w-10 flex-1 flex-col items-center gap-1" title={`${day}: ${value.orders} orders, ${formatINR(value.revenue)} paid`}>
+                    <span className="text-[10px] font-semibold text-[#123C3A]">{value.orders}</span>
+                    <div className="w-full rounded-t bg-[#D5A56D]" style={{ height: `${Math.max(4, (value.revenue / maxTrendRevenue) * 100)}px` }} />
+                    <span className="text-[9px] text-[#758B83]">{day.slice(5)}</span>
+                  </div>)}
+                </div>}
               </div>
 
               <div className="card-surface p-6">
@@ -300,6 +448,11 @@ export function AdminDashboard() {
                                 <Ban className="h-3.5 w-3.5" /> Suspend
                               </button>
                             )}
+                            {v.status === 'suspended' && (
+                              <button onClick={() => handleVendorAction(v.id, 'reactivate')} className="btn-outline py-1 px-2.5 text-xs">
+                                <RefreshCw className="h-3.5 w-3.5" /> Reactivate
+                              </button>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -332,17 +485,27 @@ export function AdminDashboard() {
                         </div>
                         <button
                           onClick={async () => {
-                            await supabase.from('profiles').update({ is_active: !c.is_active }).eq('id', c.id);
-                            setCustomers((prev) => prev.map((x) => (x.id === c.id ? { ...x, is_active: !c.is_active } : x)));
-                            dispatch(addToast({ title: `Customer ${c.is_active ? 'deactivated' : 'activated'}`, type: 'info' }));
+                            if (!window.confirm(`${c.is_active ? 'Deactivate' : 'Reactivate'} ${c.full_name || c.email}?`)) return;
+                            const { data, error } = await supabase.from('profiles').update({ is_active: !c.is_active }).eq('id', c.id).select('id,is_active').single();
+                            if (error || !data) { dispatch(addToast({ title: error?.message ?? 'Customer status update failed', type: 'error' })); return; }
+                            setCustomers((prev) => prev.map((x) => (x.id === c.id ? { ...x, is_active: data.is_active } : x)));
+                            dispatch(addToast({ title: `Customer ${data.is_active ? 'activated' : 'deactivated'}`, type: 'success' }));
                           }}
                           className={`btn-outline py-1 text-xs ${c.is_active ? 'text-[#B95D50]' : 'text-[#123C3A]'}`}
                         >
                           {c.is_active ? 'Deactivate' : 'Activate'}
                         </button>
+                        <button onClick={() => setSelectedCustomerId(selectedCustomerId === c.id ? null : c.id)} className="btn-outline py-1 text-xs">{selectedCustomerId === c.id ? 'Hide orders' : 'Order history'}</button>
                       </div>
                     ))}
                 </div>
+                {selectedCustomer && <div className="mt-5 border-t border-[#E9E3D8] pt-4">
+                  <h3 className="font-display text-xl font-bold text-[#123C3A]">Orders for {selectedCustomer.full_name || selectedCustomer.email}</h3>
+                  <div className="mt-2 divide-y divide-[#E9E3D8]">
+                    {selectedCustomerOrders.map((order) => <div key={order.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span><strong>{order.order_number}</strong> · {order.order_status} · {order.payment_status}</span><span className="font-semibold">{formatINR(order.total_amount)}</span></div>)}
+                    {selectedCustomerOrders.length === 0 && <p className="py-3 text-sm text-[#758B83]">No orders for this customer.</p>}
+                  </div>
+                </div>}
               </div>
 
               {tickets.length > 0 && (
@@ -378,7 +541,15 @@ export function AdminDashboard() {
 
           {tab === 'products' && (
             <div className="card-surface p-6">
-              <h2 className="font-display text-2xl font-bold text-[#123C3A]">Marketplace Products ({products.length})</h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-2xl font-bold text-[#123C3A]">Marketplace Products ({products.length})</h2>
+                <select aria-label="Filter products by approval status" value={productFilter} onChange={(e) => setProductFilter(e.target.value)} className="input-field w-auto py-1.5 text-xs">
+                  <option value="all">All approval statuses</option>
+                  <option value="pending">Pending</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected</option>
+                </select>
+              </div>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-[#F7F4ED] text-xs uppercase text-[#758B83]">
@@ -391,9 +562,9 @@ export function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E9E3D8]">
-                    {products.map((p) => (
+                    {products.filter((p) => productFilter === 'all' || p.approval_status === productFilter).map((p) => (
                       <tr key={p.id}>
-                        <td className="p-3 font-semibold">{p.name}</td>
+                        <td className="p-3 font-semibold">{p.name}{p.rejection_reason && <p className="mt-1 max-w-sm text-xs font-normal text-[#B95D50]">Rejection: {p.rejection_reason}</p>}</td>
                         <td className="p-3 text-xs text-[#758B83]">{p.stores?.name}</td>
                         <td className="p-3">{formatINR(p.sale_price ?? p.price)}</td>
                         <td className="p-3">
@@ -408,19 +579,16 @@ export function AdminDashboard() {
                           </button>
                         </td>
                         <td className="p-3 text-right space-x-2">
+                          {p.approval_status === 'approved' ? (
+                            <button onClick={() => setProductReject({ id: p.id, reason: '' })} className="btn-outline py-1 px-2 text-xs">Reject</button>
+                          ) : (
+                            <button onClick={() => void moderateProduct(p.id, 'approved')} className="btn-primary py-1 px-2 text-xs">Approve</button>
+                          )}
                           <button
                             onClick={async () => {
-                              const next = p.approval_status === 'approved' ? 'rejected' : 'approved';
-                              await supabase.from('products').update({ approval_status: next }).eq('id', p.id);
-                              setProducts((prev) => prev.map((x) => (x.id === p.id ? { ...x, approval_status: next } : x)));
-                            }}
-                            className="btn-outline py-1 px-2 text-xs"
-                          >
-                            {p.approval_status === 'approved' ? 'Reject' : 'Approve'}
-                          </button>
-                          <button
-                            onClick={async () => {
-                              await supabase.from('products').delete().eq('id', p.id);
+                                if (!window.confirm(`Delete product ${p.name}?`)) return;
+                                const { error } = await supabase.from('products').delete().eq('id', p.id);
+                                if (error) { dispatch(addToast({ title: error.message, type: 'error' })); return; }
                               setProducts((prev) => prev.filter((x) => x.id !== p.id));
                             }}
                             className="text-xs text-[#B95D50]"
@@ -433,6 +601,16 @@ export function AdminDashboard() {
                   </tbody>
                 </table>
               </div>
+              {productReject && (
+                <form onSubmit={(e) => { e.preventDefault(); void moderateProduct(productReject.id, 'rejected', productReject.reason); }} className="mt-4 rounded-lg border border-[#E9E3D8] p-4">
+                  <label className="block text-sm font-semibold text-[#123C3A]" htmlFor="product-rejection-reason">Reason for rejecting this product</label>
+                  <textarea id="product-rejection-reason" required minLength={4} maxLength={1000} value={productReject.reason} onChange={(e) => setProductReject({ ...productReject, reason: e.target.value })} className="input-field mt-2" rows={3} />
+                  <div className="mt-3 flex gap-2">
+                    <button type="submit" className="btn-primary">Save rejection</button>
+                    <button type="button" onClick={() => setProductReject(null)} className="btn-outline">Cancel</button>
+                  </div>
+                </form>
+              )}
             </div>
           )}
 
@@ -477,27 +655,104 @@ export function AdminDashboard() {
             </div>
           )}
 
+          {tab === 'returns' && (
+            <div className="space-y-5">
+              <section className="card-surface p-6">
+                <h2 className="font-display text-2xl font-bold text-[#123C3A]">Return requests ({returns.length})</h2>
+                <p className="mt-1 text-sm text-[#758B83]">Status updates record the marketplace workflow. They do not move money or mark a refund as paid.</p>
+                <div className="mt-4 divide-y divide-[#E9E3D8]">
+                  {returns.map((request) => (
+                    <article key={request.id} className="space-y-3 py-4 text-sm">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-[#123C3A]">{request.orders?.order_number ?? 'Order'} · {request.order_items?.product_name ?? 'Order item'}</p>
+                          <p className="text-xs text-[#758B83]">{request.profiles?.full_name ?? 'Customer'} · {request.suborders?.stores?.name ?? 'Vendor'} · {new Date(request.created_at).toLocaleDateString()}</p>
+                          <p className="mt-2">{request.reason}{request.description ? ` — ${request.description}` : ''}</p>
+                          {request.admin_notes && <p className="mt-1 text-xs text-[#758B83]">Admin note: {request.admin_notes}</p>}
+                        </div>
+                        <span className="rounded-full bg-[#E9E3D8] px-3 py-1 text-xs font-bold uppercase">{request.status}</span>
+                      </div>
+                      {request.status !== 'rejected' && request.status !== 'completed' && (
+                        <div className="flex flex-wrap items-end gap-2">
+                          <label className="min-w-56 flex-1 text-xs font-semibold text-[#758B83]">Admin note / rejection reason
+                            <input value={returnNotes[request.id] ?? request.admin_notes ?? ''} onChange={(e) => setReturnNotes((prev) => ({ ...prev, [request.id]: e.target.value }))} className="input-field mt-1" maxLength={1000} />
+                          </label>
+                          <button onClick={() => void updateReturn(request, 'approved')} className="btn-primary py-2 text-xs">Approve</button>
+                          <button onClick={() => void updateReturn(request, 'rejected')} className="btn-outline py-2 text-xs text-[#B95D50]">Reject</button>
+                          {request.status === 'approved' && <button onClick={() => void updateReturn(request, 'picked_up')} className="btn-outline py-2 text-xs">Mark received</button>}
+                          {request.status === 'picked_up' && <button onClick={() => void updateReturn(request, 'completed')} className="btn-outline py-2 text-xs">Complete return</button>}
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                  {returns.length === 0 && <p className="py-6 text-sm text-[#758B83]">No return requests.</p>}
+                </div>
+              </section>
+              <section className="card-surface p-6">
+                <h3 className="font-display text-xl font-bold text-[#123C3A]">Refund records ({refunds.length})</h3>
+                <p className="mt-1 text-xs text-[#758B83]">Refund records are displayed from the backend. This panel does not initiate payment-provider refunds.</p>
+                <div className="mt-3 divide-y divide-[#E9E3D8] text-sm">
+                  {refunds.map((refund) => <p key={refund.id} className="flex flex-wrap justify-between gap-2 py-2"><span>{refund.orders?.order_number ?? 'Order'} · {refund.reason}</span><strong>{formatINR(refund.amount)} · {refund.status}</strong></p>)}
+                  {refunds.length === 0 && <p className="py-3 text-[#758B83]">No refund records.</p>}
+                </div>
+              </section>
+            </div>
+          )}
+
+          {tab === 'reviews' && (
+            <section className="card-surface p-6">
+              <h2 className="font-display text-2xl font-bold text-[#123C3A]">Review moderation ({reviews.length})</h2>
+              <div className="mt-4 divide-y divide-[#E9E3D8]">
+                {reviews.map((review) => (
+                  <article key={review.id} className="py-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="font-semibold text-[#123C3A]">{review.products?.name ?? 'Product'} · {'★'.repeat(review.rating)} <span className="text-[#758B83]">{review.profiles?.full_name ?? 'Customer'}</span></p>
+                        {review.title && <p className="mt-1 font-medium">{review.title}</p>}
+                        <p className="mt-1 text-sm">{review.comment}</p>
+                        {review.vendor_reply && <p className="mt-2 rounded bg-[#F7F4ED] p-2 text-xs">Vendor reply: {review.vendor_reply}</p>}
+                        {review.moderation_reason && <p className="mt-1 text-xs text-[#B95D50]">Moderation note: {review.moderation_reason}</p>}
+                      </div>
+                      <span className="rounded-full bg-[#E9E3D8] px-3 py-1 text-xs font-bold uppercase">{review.moderation_status}</span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {review.moderation_status !== 'published' && <button onClick={() => void moderateReview(review, 'published')} className="btn-primary py-1.5 text-xs">Publish</button>}
+                      {review.moderation_status !== 'hidden' && <button onClick={() => { const reason = window.prompt('Reason for hiding this review'); if (reason?.trim()) void moderateReview(review, 'hidden', reason); }} className="btn-outline py-1.5 text-xs">Hide</button>}
+                      <button onClick={async () => { if (!window.confirm('Permanently delete this review?')) return; const { error } = await supabase.from('reviews').delete().eq('id', review.id); if (error) dispatch(addToast({ title: error.message, type: 'error' })); else setReviews((prev) => prev.filter((item) => item.id !== review.id)); }} className="btn-outline py-1.5 text-xs text-[#B95D50]">Delete</button>
+                    </div>
+                  </article>
+                ))}
+                {reviews.length === 0 && <p className="py-6 text-sm text-[#758B83]">No reviews to moderate.</p>}
+              </div>
+            </section>
+          )}
+
           {tab === 'categories' && (
             <div className="card-surface p-6 space-y-5">
               <h2 className="font-display text-2xl font-bold text-[#123C3A]">Category Management</h2>
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  const { data, error } = await supabase
-                    .from('categories')
-                    .insert({
-                      name: newCat.name,
-                      slug: slugify(newCat.name),
-                      description: newCat.description,
-                      image_url: newCat.image_url || null,
-                      commission_rate: Number(newCat.commission_rate),
-                    })
-                    .select()
-                    .single();
-                  if (!error && data) {
-                    setCategories((prev) => [...prev, data]);
+                  const payload = {
+                    name: newCat.name.trim(),
+                    slug: slugify(newCat.name),
+                    description: newCat.description.trim() || null,
+                    image_url: newCat.image_url.trim() || null,
+                    commission_rate: Number(newCat.commission_rate),
+                  };
+                  const result = editingCategoryId
+                    ? await supabase.from('categories').update(payload).eq('id', editingCategoryId).select().single()
+                    : await supabase.from('categories').insert(payload).select().single();
+                  if (result.error || !result.data) {
+                    dispatch(addToast({ title: result.error?.message ?? 'Category save failed', type: 'error' }));
+                    return;
+                  }
+                  if (editingCategoryId) setCategories((prev) => prev.map((category) => category.id === editingCategoryId ? result.data : category));
+                  else setCategories((prev) => [...prev, result.data]);
+                  if (result.data) {
+                    setEditingCategoryId(null);
                     setNewCat({ name: '', description: '', image_url: '', commission_rate: '12' });
-                    dispatch(addToast({ title: 'Category added', type: 'success' }));
+                    dispatch(addToast({ title: editingCategoryId ? 'Category updated' : 'Category added', type: 'success' }));
                   }
                 }}
                 className="grid grid-cols-1 gap-3 sm:grid-cols-4"
@@ -505,7 +760,8 @@ export function AdminDashboard() {
                 <input required placeholder="Category Name" value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} className="input-field" />
                 <input placeholder="Commission %" type="number" value={newCat.commission_rate} onChange={(e) => setNewCat({ ...newCat, commission_rate: e.target.value })} className="input-field" />
                 <input placeholder="Image URL" value={newCat.image_url} onChange={(e) => setNewCat({ ...newCat, image_url: e.target.value })} className="input-field" />
-                <button type="submit" className="btn-primary">Add Category</button>
+                <button type="submit" className="btn-primary">{editingCategoryId ? 'Save Category' : 'Add Category'}</button>
+                {editingCategoryId && <button type="button" onClick={() => { setEditingCategoryId(null); setNewCat({ name: '', description: '', image_url: '', commission_rate: '12' }); }} className="btn-outline">Cancel edit</button>}
               </form>
               <div className="divide-y divide-[#E9E3D8] text-sm">
                 {categories.map((c) => (
@@ -520,9 +776,45 @@ export function AdminDashboard() {
                     >
                       {c.is_visible ? 'Visible' : 'Hidden'}
                     </button>
+                    <button onClick={() => { setEditingCategoryId(c.id); setNewCat({ name: c.name, description: c.description ?? '', image_url: c.image_url ?? '', commission_rate: String(c.commission_rate ?? 12) }); }} className="ml-3 text-xs font-semibold text-[#123C3A] underline">Edit</button>
+                    <button onClick={async () => {
+                      const [{ count: productCount, error: productError }, { count: childCount, error: childError }] = await Promise.all([
+                        supabase.from('products').select('id', { count: 'exact', head: true }).eq('category_id', c.id),
+                        supabase.from('subcategories').select('id', { count: 'exact', head: true }).eq('category_id', c.id),
+                      ]);
+                      if (productError || childError) { dispatch(addToast({ title: productError?.message ?? childError?.message ?? 'Could not check category dependencies', type: 'error' })); return; }
+                      if ((productCount ?? 0) > 0 || (childCount ?? 0) > 0) { dispatch(addToast({ title: 'This category has products or subcategories. Hide it instead of deleting it.', type: 'error' })); return; }
+                      if (!window.confirm(`Delete category ${c.name}?`)) return;
+                      const { error } = await supabase.from('categories').delete().eq('id', c.id);
+                      if (error) dispatch(addToast({ title: error.message, type: 'error' })); else setCategories((prev) => prev.filter((category) => category.id !== c.id));
+                    }} className="ml-3 text-xs text-[#B95D50] underline">Delete</button>
                   </div>
                 ))}
               </div>
+              <form onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newSubcategory.category_id) return;
+                const { data, error } = await supabase.from('subcategories').insert({
+                  category_id: newSubcategory.category_id,
+                  name: newSubcategory.name.trim(),
+                  slug: slugify(`${categories.find((category) => category.id === newSubcategory.category_id)?.name ?? ''}-${newSubcategory.name}`),
+                  description: newSubcategory.description.trim() || null,
+                  is_visible: true,
+                }).select().single();
+                if (error || !data) { dispatch(addToast({ title: error?.message ?? 'Subcategory save failed', type: 'error' })); return; }
+                setSubcategories((prev) => [...prev, data as Subcategory]);
+                setNewSubcategory({ category_id: '', name: '', description: '' });
+              }} className="grid grid-cols-1 gap-3 border-t border-[#E9E3D8] pt-5 sm:grid-cols-4">
+                <h3 className="font-display text-xl font-bold text-[#123C3A] sm:col-span-4">Subcategories</h3>
+                <select required value={newSubcategory.category_id} onChange={(e) => setNewSubcategory({ ...newSubcategory, category_id: e.target.value })} className="input-field"><option value="">Select category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
+                <input required placeholder="Subcategory name" value={newSubcategory.name} onChange={(e) => setNewSubcategory({ ...newSubcategory, name: e.target.value })} className="input-field" />
+                <input placeholder="Description" value={newSubcategory.description} onChange={(e) => setNewSubcategory({ ...newSubcategory, description: e.target.value })} className="input-field" />
+                <button type="submit" className="btn-primary">Add Subcategory</button>
+                <div className="divide-y divide-[#E9E3D8] sm:col-span-4">
+                  {subcategories.map((subcategory) => <div key={subcategory.id} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"><span><strong>{subcategory.name}</strong> · {categories.find((category) => category.id === subcategory.category_id)?.name ?? ''}</span><button type="button" onClick={async () => { const { data, error } = await supabase.from('subcategories').update({ is_visible: !subcategory.is_visible }).eq('id', subcategory.id).select().single(); if (error || !data) dispatch(addToast({ title: error?.message ?? 'Subcategory update failed', type: 'error' })); else setSubcategories((prev) => prev.map((item) => item.id === subcategory.id ? data as Subcategory : item)); }} className="text-xs font-semibold text-[#123C3A] underline">{subcategory.is_visible ? 'Visible' : 'Hidden'}</button></div>)}
+                  {subcategories.length === 0 && <p className="py-3 text-sm text-[#758B83]">No subcategories added.</p>}
+                </div>
+              </form>
             </div>
           )}
 
@@ -555,6 +847,7 @@ export function AdminDashboard() {
                     <span className="font-semibold">{b.name}</span>
                     <button
                       onClick={async () => {
+                        if (!window.confirm(`Delete brand ${b.name}?`)) return;
                         await supabase.from('brands').delete().eq('id', b.id);
                         setBrands((prev) => prev.filter((x) => x.id !== b.id));
                       }}
@@ -620,48 +913,54 @@ export function AdminDashboard() {
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  const { data, error } = await supabase
-                    .from('coupons')
-                    .insert({
-                      code: newCoupon.code.toUpperCase(),
-                      description: newCoupon.description,
-                      discount_type: newCoupon.discount_type,
-                      discount_value: Number(newCoupon.discount_value),
-                      min_order_value: Number(newCoupon.min_order_value),
-                      max_discount: Number(newCoupon.max_discount),
-                      usage_limit: Number(newCoupon.usage_limit),
-                      expiry_date: new Date(Date.now() + 90 * 86400000).toISOString(),
-                    })
-                    .select()
-                    .single();
-                  if (!error && data) {
-                    setCoupons((prev) => [data, ...prev]);
-                    dispatch(addToast({ title: 'Coupon created', type: 'success' }));
+                  const payload = {
+                    code: newCoupon.code.trim().toUpperCase(),
+                    description: newCoupon.description.trim() || null,
+                    discount_type: newCoupon.discount_type,
+                    discount_value: Number(newCoupon.discount_value),
+                    min_order_value: Number(newCoupon.min_order_value),
+                    max_discount: newCoupon.discount_type === 'percentage' && newCoupon.max_discount ? Number(newCoupon.max_discount) : null,
+                    usage_limit: newCoupon.usage_limit ? Number(newCoupon.usage_limit) : null,
+                    start_date: new Date(newCoupon.start_date).toISOString(),
+                    expiry_date: new Date(newCoupon.expiry_date).toISOString(),
+                  };
+                  const result = editingCouponId
+                    ? await supabase.from('coupons').update(payload).eq('id', editingCouponId).select().single()
+                    : await supabase.from('coupons').insert(payload).select().single();
+                  if (result.error || !result.data) {
+                    dispatch(addToast({ title: result.error?.message ?? 'Coupon save failed', type: 'error' }));
+                    return;
                   }
+                  setCoupons((prev) => editingCouponId ? prev.map((coupon) => coupon.id === editingCouponId ? result.data : coupon) : [result.data, ...prev]);
+                  setEditingCouponId(null);
+                  setNewCoupon({ code: '', description: '', discount_type: 'percentage', discount_value: '15', min_order_value: '1500', max_discount: '1000', usage_limit: '100', start_date: toDateTimeLocal(new Date()), expiry_date: toDateTimeLocal(new Date(Date.now() + 90 * 86400000)) });
+                  dispatch(addToast({ title: editingCouponId ? 'Coupon updated' : 'Coupon created', type: 'success' }));
                 }}
-                className="grid grid-cols-1 gap-3 sm:grid-cols-4"
+                className="grid grid-cols-1 gap-3 sm:grid-cols-3"
               >
                 <input required placeholder="CODE (e.g. SILK20)" value={newCoupon.code} onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value })} className="input-field uppercase" />
+                <input placeholder="Description" value={newCoupon.description} onChange={(e) => setNewCoupon({ ...newCoupon, description: e.target.value })} className="input-field" />
                 <select value={newCoupon.discount_type} onChange={(e) => setNewCoupon({ ...newCoupon, discount_type: e.target.value })} className="input-field">
                   <option value="percentage">Percentage (%)</option>
                   <option value="fixed">Fixed (₹)</option>
                 </select>
-                <input required type="number" placeholder="Value" value={newCoupon.discount_value} onChange={(e) => setNewCoupon({ ...newCoupon, discount_value: e.target.value })} className="input-field" />
-                <button type="submit" className="btn-primary">Create Coupon</button>
+                <label className="text-xs text-[#758B83]">Discount value<input required type="number" min="0.01" step="0.01" value={newCoupon.discount_value} onChange={(e) => setNewCoupon({ ...newCoupon, discount_value: e.target.value })} className="input-field mt-1" /></label>
+                <label className="text-xs text-[#758B83]">Minimum order (₹)<input type="number" min="0" step="0.01" value={newCoupon.min_order_value} onChange={(e) => setNewCoupon({ ...newCoupon, min_order_value: e.target.value })} className="input-field mt-1" /></label>
+                <label className="text-xs text-[#758B83]">Max discount (₹)<input type="number" min="0" step="0.01" disabled={newCoupon.discount_type !== 'percentage'} value={newCoupon.max_discount} onChange={(e) => setNewCoupon({ ...newCoupon, max_discount: e.target.value })} className="input-field mt-1" /></label>
+                <label className="text-xs text-[#758B83]">Usage limit (blank = unlimited)<input type="number" min="1" step="1" value={newCoupon.usage_limit} onChange={(e) => setNewCoupon({ ...newCoupon, usage_limit: e.target.value })} className="input-field mt-1" /></label>
+                <label className="text-xs text-[#758B83]">Starts at<input required type="datetime-local" value={newCoupon.start_date} onChange={(e) => setNewCoupon({ ...newCoupon, start_date: e.target.value })} className="input-field mt-1" /></label>
+                <label className="text-xs text-[#758B83]">Expires at<input required type="datetime-local" min={newCoupon.start_date} value={newCoupon.expiry_date} onChange={(e) => setNewCoupon({ ...newCoupon, expiry_date: e.target.value })} className="input-field mt-1" /></label>
+                <div className="flex items-end gap-2"><button type="submit" className="btn-primary">{editingCouponId ? 'Save Coupon' : 'Create Coupon'}</button>{editingCouponId && <button type="button" onClick={() => setEditingCouponId(null)} className="btn-outline">Cancel</button>}</div>
               </form>
               <div className="divide-y divide-[#E9E3D8] text-sm">
                 {coupons.map((c) => (
                   <div key={c.id} className="flex items-center justify-between py-2.5">
-                    <span><strong>{c.code}</strong> ({c.discount_value}{c.discount_type === 'percentage' ? '%' : '₹'} off)</span>
-                    <button
-                      onClick={async () => {
-                        await supabase.from('coupons').update({ is_active: !c.is_active }).eq('id', c.id);
-                        setCoupons((prev) => prev.map((x) => (x.id === c.id ? { ...x, is_active: !c.is_active } : x)));
-                      }}
-                      className="text-xs font-semibold text-[#123C3A] underline"
-                    >
-                      {c.is_active ? 'Active' : 'Inactive'}
-                    </button>
+                    <span><strong>{c.code}</strong> ({c.discount_value}{c.discount_type === 'percentage' ? '%' : '₹'} off) · {c.used_count}{c.usage_limit ? `/${c.usage_limit}` : ''} uses · expires {new Date(c.expiry_date).toLocaleDateString()}</span>
+                    <div className="flex gap-3">
+                      <button onClick={() => { setEditingCouponId(c.id); setNewCoupon({ code: c.code, description: c.description ?? '', discount_type: c.discount_type, discount_value: String(c.discount_value), min_order_value: String(c.min_order_value ?? 0), max_discount: c.max_discount == null ? '' : String(c.max_discount), usage_limit: c.usage_limit == null ? '' : String(c.usage_limit), start_date: toDateTimeLocal(c.start_date), expiry_date: toDateTimeLocal(c.expiry_date) }); }} className="text-xs font-semibold text-[#123C3A] underline">Edit</button>
+                      <button onClick={async () => { const { data, error } = await supabase.from('coupons').update({ is_active: !c.is_active }).eq('id', c.id).select('id,is_active').single(); if (error || !data) { dispatch(addToast({ title: error?.message ?? 'Coupon update failed', type: 'error' })); return; } setCoupons((prev) => prev.map((x) => (x.id === c.id ? { ...x, is_active: data.is_active } : x))); }} className="text-xs font-semibold text-[#123C3A] underline">{c.is_active ? 'Disable' : 'Enable'}</button>
+                      <button onClick={async () => { if (!window.confirm(`Delete coupon ${c.code}?`)) return; const { error } = await supabase.from('coupons').delete().eq('id', c.id); if (error) dispatch(addToast({ title: error.message, type: 'error' })); else setCoupons((prev) => prev.filter((x) => x.id !== c.id)); }} className="text-xs text-[#B95D50] underline">Delete</button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -693,6 +992,7 @@ export function AdminDashboard() {
                     <span><strong>{b.title}</strong> ({b.placement})</span>
                     <button
                       onClick={async () => {
+                        if (!window.confirm(`Delete banner ${b.title}?`)) return;
                         await supabase.from('banners').delete().eq('id', b.id);
                         setBanners((prev) => prev.filter((x) => x.id !== b.id));
                       }}

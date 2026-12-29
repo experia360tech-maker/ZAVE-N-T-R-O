@@ -22,21 +22,11 @@ const initialState: AuthState = {
   error: null,
 };
 
-function loadDemoSession() {
-  try {
-    const raw = localStorage.getItem('vl_demo_session');
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
 export const fetchSessionAndProfile = createAsyncThunk(
   'auth/fetchSessionAndProfile',
   async (_, { rejectWithValue }) => {
     if (!isSupabaseConfigured) {
-      const demo = loadDemoSession();
-      return demo ?? { user: null, profile: null, vendor: null, store: null };
+      return { user: null, profile: null, vendor: null, store: null };
     }
     try {
       const { data: { session }, error } = await supabase.auth.getSession();
@@ -87,8 +77,6 @@ export const fetchSessionAndProfile = createAsyncThunk(
 export const signOutUser = createAsyncThunk('auth/signOutUser', async () => {
   if (isSupabaseConfigured) {
     await supabase.auth.signOut();
-  } else {
-    localStorage.removeItem('vl_demo_session');
   }
 });
 

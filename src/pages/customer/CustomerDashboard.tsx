@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   LayoutDashboard, User, Package, Heart, MapPin, CreditCard, Star,
-  RotateCcw, RefreshCw, XCircle, Bell, Lock, LogOut, Trash2, Plus, Printer
+  RotateCcw, RefreshCw, XCircle, Bell, Lock, LogOut, Trash2, Plus, Printer,
+  Pencil, ArrowRight, Home
 } from 'lucide-react';
 import { RootState, AppDispatch } from '@/store';
 import { supabase } from '@/lib/supabase';
@@ -27,7 +28,7 @@ type TabKey =
   | 'notifications'
   | 'password';
 
-export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: TabKey }) {
+export function CustomerDashboard({ initialTab = 'profile' }: { initialTab?: TabKey }) {
   const { orderId } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
@@ -51,6 +52,7 @@ export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: Ta
   const [phone, setPhone] = useState(profile?.phone ?? '');
   const [gender, setGender] = useState(profile?.gender ?? '');
   const [dob, setDob] = useState(profile?.date_of_birth ?? '');
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
 
   // Address form
   const [addrForm, setAddrForm] = useState({
@@ -67,7 +69,7 @@ export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: Ta
   const [payForm, setPayForm] = useState({ label: 'Personal Card', method_type: 'card', brand: 'Visa', last4: '' });
 
   // Return / Cancel modal state
-  const [actionModal, setActionModal] = useState<{ type: 'return' | 'cancel'; orderId: string; suborder: any } | null>(null);
+  const [actionModal, setActionModal] = useState<{ type: 'return' | 'cancel'; orderId: string; suborder: any; orderItem?: any } | null>(null);
   const [actionReason, setActionReason] = useState('');
 
   // Password form
@@ -76,6 +78,13 @@ export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: Ta
   useEffect(() => {
     setTab(orderId ? 'orders' : initialTab);
   }, [initialTab, orderId]);
+
+  useEffect(() => {
+    setFullName(profile?.full_name ?? '');
+    setPhone(profile?.phone ?? '');
+    setGender(profile?.gender ?? '');
+    setDob(profile?.date_of_birth ?? '');
+  }, [profile]);
 
   useEffect(() => {
     if (!user) return;
@@ -138,6 +147,7 @@ export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: Ta
       dispatch(addToast({ title: error.message, type: 'error' }));
     } else if (data) {
       dispatch(setProfile(data));
+      setIsEditingProfile(false);
       dispatch(addToast({ title: 'Profile updated', type: 'success' }));
     }
   };
@@ -189,6 +199,7 @@ export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: Ta
         .insert({
           order_id: actionModal.orderId,
           suborder_id: actionModal.suborder.id,
+          order_item_id: actionModal.orderItem?.id,
           customer_id: user.id,
           reason: actionReason,
         })
@@ -197,6 +208,8 @@ export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: Ta
       if (!error && data) {
         setCancellations((prev) => [data, ...prev]);
         dispatch(addToast({ title: 'Cancellation request submitted', type: 'success' }));
+      } else if (error) {
+        dispatch(addToast({ title: error.message, type: 'error' }));
       }
     } else {
       const { data, error } = await supabase
@@ -213,6 +226,8 @@ export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: Ta
       if (!error && data) {
         setReturns((prev) => [data, ...prev]);
         dispatch(addToast({ title: 'Return request submitted', type: 'success' }));
+      } else if (error) {
+        dispatch(addToast({ title: error.message, type: 'error' }));
       }
     }
     setActionModal(null);
@@ -248,11 +263,15 @@ export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: Ta
   const totalSpent = orders.reduce((s, o) => s + Number(o.total_amount), 0);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
+      <header className="mb-7 border-b border-[#E9E3D8] bg-gradient-to-r from-[#EEE8DC] via-[#F7F4ED] to-[#E8E2D6] px-5 py-8 sm:px-8 lg:rounded-b-2xl">
+        <h1 className="font-display text-4xl font-bold text-[#202B2A] sm:text-5xl">My <span className="italic text-[#B8794A]">Account</span></h1>
+        <p className="mt-2 text-sm text-[#52625D] sm:text-base">Manage your profile, orders, addresses and more.</p>
+      </header>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Sidebar */}
         <aside className="lg:col-span-3">
-          <div className="card-surface p-4 space-y-1">
+          <div className="card-surface p-4 space-y-1 lg:sticky lg:top-6">
             <div className="border-b border-[#E9E3D8] px-3 pb-4 mb-2">
               <p className="font-display text-xl font-bold text-[#123C3A]">{profile?.full_name || 'Shopper'}</p>
               <p className="text-xs text-[#758B83] truncate">{profile?.email}</p>
@@ -287,7 +306,7 @@ export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: Ta
         </aside>
 
         {/* Main Content */}
-        <main className="lg:col-span-9 space-y-6">
+        <main className="min-w-0 lg:col-span-9 space-y-6">
           {tab === 'overview' && (
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
@@ -345,37 +364,67 @@ export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: Ta
           )}
 
           {tab === 'profile' && (
-            <form onSubmit={handleSaveProfile} className="card-surface p-6 space-y-4">
-              <h2 className="font-display text-2xl font-bold text-[#123C3A]">Personal Information</h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="text-xs font-semibold uppercase text-[#758B83]">Full Name</label>
-                  <input value={fullName} onChange={(e) => setFullName(e.target.value)} className="input-field mt-1" />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold uppercase text-[#758B83]">Email</label>
-                  <input value={profile?.email ?? ''} disabled className="input-field mt-1 bg-[#F7F4ED]" />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold uppercase text-[#758B83]">Phone</label>
-                  <input value={phone} onChange={(e) => setPhone(e.target.value)} className="input-field mt-1" />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold uppercase text-[#758B83]">Gender</label>
-                  <select value={gender} onChange={(e) => setGender(e.target.value)} className="input-field mt-1">
-                    <option value="">Prefer not to say</option>
-                    <option value="Female">Female</option>
-                    <option value="Male">Male</option>
-                    <option value="Non-binary">Non-binary</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold uppercase text-[#758B83]">Date of Birth</label>
-                  <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className="input-field mt-1" />
-                </div>
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-3xl font-bold text-[#202B2A]">My Profile</h2>
+                {!isEditingProfile && <button type="button" onClick={() => setIsEditingProfile(true)} className="btn-outline border-[#B8794A] text-[#9B6138] hover:border-[#9B6138] hover:bg-[#B8794A]/10"><Pencil className="h-4 w-4" /> Edit Profile</button>}
               </div>
-              <button type="submit" className="btn-primary">Save Profile Changes</button>
-            </form>
+
+              <section className="card-surface p-5 sm:p-6">
+                <div className="mb-4 flex items-center gap-3 border-b border-[#E9E3D8] pb-3">
+                  <User className="h-6 w-6 text-[#B8794A]" />
+                  <h3 className="font-display text-2xl font-bold text-[#202B2A]">Personal Information</h3>
+                </div>
+                {isEditingProfile ? (
+                  <form onSubmit={handleSaveProfile} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <label className="account-field">Full Name<input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="account-control" /></label>
+                    <label className="account-field">Email Address<input value={profile?.email ?? ''} disabled className="account-control" /></label>
+                    <label className="account-field">Mobile Number<input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="account-control" /></label>
+                    <label className="account-field">Date of Birth<input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className="account-control" /></label>
+                    <label className="account-field sm:col-span-2">Gender<select value={gender} onChange={(e) => setGender(e.target.value)} className="account-control"><option value="">Prefer not to say</option><option value="Female">Female</option><option value="Male">Male</option><option value="Non-binary">Non-binary</option></select></label>
+                    <div className="flex flex-wrap gap-2 sm:col-span-2">
+                      <button type="submit" className="btn-primary">Save Changes</button>
+                      <button type="button" onClick={() => { setFullName(profile?.full_name ?? ''); setPhone(profile?.phone ?? ''); setGender(profile?.gender ?? ''); setDob(profile?.date_of_birth ?? ''); setIsEditingProfile(false); }} className="btn-outline">Cancel</button>
+                    </div>
+                  </form>
+                ) : (
+                  <dl className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+                    <div><dt className="text-sm text-[#758B83]">Full Name</dt><dd className="mt-1 font-semibold">{profile?.full_name || 'Not added'}</dd></div>
+                    <div><dt className="text-sm text-[#758B83]">Email Address</dt><dd className="mt-1 break-all font-semibold">{profile?.email || user?.email || 'Not available'}</dd></div>
+                    <div><dt className="text-sm text-[#758B83]">Mobile Number</dt><dd className="mt-1 font-semibold">{profile?.phone || 'Not added'}</dd></div>
+                    <div><dt className="text-sm text-[#758B83]">Date of Birth</dt><dd className="mt-1 font-semibold">{profile?.date_of_birth ? new Date(`${profile.date_of_birth}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Not added'}</dd></div>
+                    <div><dt className="text-sm text-[#758B83]">Gender</dt><dd className="mt-1 font-semibold">{profile?.gender || 'Not added'}</dd></div>
+                  </dl>
+                )}
+              </section>
+
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                <section className="card-surface p-5">
+                  <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#E9E3D8] pb-3">
+                    <div className="flex items-center gap-3"><MapPin className="h-6 w-6 text-[#B8794A]" /><h3 className="font-display text-2xl font-bold">Saved Addresses</h3></div>
+                    <button type="button" onClick={() => setTab('addresses')} className="text-sm font-semibold text-[#9B6138] hover:underline">+ Add New</button>
+                  </div>
+                  {addresses.length ? <div className="divide-y divide-[#E9E3D8]">{addresses.slice(0, 2).map((a) => <div key={a.id} className="flex items-start gap-3 py-3"><div className="rounded-lg bg-[#F7F4ED] p-2 text-[#B8794A]"><Home className="h-5 w-5" /></div><div className="min-w-0 flex-1"><p className="font-semibold">{a.label || 'Address'}{a.is_default && <span className="ml-2 rounded-full bg-[#E9E3D8] px-2 py-0.5 text-xs font-medium text-[#52625D]">Default</span>}</p><p className="text-sm text-[#52625D]">{a.full_name}<br />{a.line1}, {a.city} – {a.pin_code}, {a.state}</p></div></div>)}</div> : <p className="py-5 text-sm text-[#758B83]">No saved addresses yet.</p>}
+                  {addresses.length > 2 && <button onClick={() => setTab('addresses')} className="mt-2 text-sm font-semibold text-[#123C3A]">Manage {addresses.length} addresses <ArrowRight className="inline h-4 w-4" /></button>}
+                </section>
+
+                <section className="card-surface p-5">
+                  <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#E9E3D8] pb-3">
+                    <div className="flex items-center gap-3"><CreditCard className="h-6 w-6 text-[#B8794A]" /><h3 className="font-display text-2xl font-bold">Payment Methods</h3></div>
+                    <button type="button" onClick={() => setTab('payments')} className="text-sm font-semibold text-[#9B6138] hover:underline">+ Manage</button>
+                  </div>
+                  {savedPayments.length ? <div className="divide-y divide-[#E9E3D8]">{savedPayments.slice(0, 2).map((p) => <div key={p.id} className="flex items-center gap-3 py-3"><div className="rounded-lg bg-[#F7F4ED] p-2 text-[#B8794A]"><CreditCard className="h-5 w-5" /></div><div><p className="font-semibold">{p.brand || p.method_type} •••• {p.last4}</p><p className="text-sm text-[#758B83]">{p.label}</p></div></div>)}</div> : <p className="py-5 text-sm text-[#758B83]">No saved payment methods.</p>}
+                </section>
+              </div>
+
+              <section className="card-surface overflow-hidden">
+                <div className="flex items-center justify-between gap-3 border-b border-[#E9E3D8] px-5 py-4 sm:px-6">
+                  <div className="flex items-center gap-3"><Package className="h-6 w-6 text-[#B8794A]" /><h3 className="font-display text-2xl font-bold">Recent Orders</h3></div>
+                  <button type="button" onClick={() => setTab('orders')} className="text-sm font-semibold text-[#9B6138] hover:underline">View All <ArrowRight className="inline h-4 w-4" /></button>
+                </div>
+                {orders.length ? <div className="divide-y divide-[#E9E3D8] px-5 sm:px-6">{orders.slice(0, 3).map((o) => <div key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm"><div><p className="font-semibold text-[#123C3A]">Order {o.order_number}</p><p className="text-[#758B83]">Placed {new Date(o.created_at).toLocaleDateString('en-IN')} · {formatINR(o.total_amount)}</p></div><span className="rounded-full bg-[#E8EFE7] px-3 py-1 text-xs font-semibold capitalize text-[#335C42]">{o.order_status}</span><button type="button" onClick={() => { setSelectedOrder(o); setTab('orders'); }} className="btn-outline py-2">View Details</button></div>)}</div> : <p className="px-5 py-5 text-sm text-[#758B83]">No orders yet. <Link to="/shop" className="font-semibold text-[#123C3A] underline">Browse the collection</Link></p>}
+              </section>
+            </div>
           )}
 
           {tab === 'orders' && (
@@ -419,21 +468,18 @@ export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: Ta
                               Cancel
                             </button>
                           )}
-                          {sub.status === 'delivered' && (
-                            <button
-                              onClick={() => setActionModal({ type: 'return', orderId: selectedOrder.id, suborder: sub })}
-                              className="btn-outline py-1 px-3 text-xs"
-                            >
-                              Request Return
-                            </button>
-                          )}
                         </div>
                       </div>
                       <div className="divide-y divide-[#E9E3D8]">
                         {(sub.order_items ?? []).map((it: any) => (
-                          <div key={it.id} className="flex items-center justify-between py-2 text-sm">
+                          <div key={it.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                             <span>{it.product_name} ({it.size} / {it.color}) × {it.quantity}</span>
                             <span className="font-semibold">{formatINR(it.line_total)}</span>
+                            {sub.status === 'delivered' && selectedOrder.payment_status === 'paid' && (
+                              returns.some((request) => request.order_item_id === it.id)
+                                ? <span className="text-xs text-[#758B83]">Return requested</span>
+                                : <button onClick={() => setActionModal({ type: 'return', orderId: selectedOrder.id, suborder: sub, orderItem: it })} className="btn-outline py-1 px-3 text-xs">Return item</button>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -557,7 +603,9 @@ export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: Ta
                       {r.products?.name}
                     </Link>
                     <p className="text-xs text-[#D5A56D]">Rating: {r.rating}/5</p>
+                    <p className="text-xs text-[#758B83]">Moderation: {r.moderation_status ?? 'published'}</p>
                     <p className="mt-1 text-[#758B83]">{r.comment}</p>
+                    {r.vendor_reply && <p className="mt-2 rounded bg-[#F7F4ED] p-2"><strong>Vendor reply:</strong> {r.vendor_reply}</p>}
                   </div>
                 ))}
                 {reviews.length === 0 && <p className="py-4 text-sm text-[#758B83]">You haven't written any reviews yet.</p>}
@@ -667,6 +715,7 @@ export function CustomerDashboard({ initialTab = 'overview' }: { initialTab?: Ta
               {actionModal.type === 'cancel' ? 'Request Cancellation' : 'Request Return'}
             </h3>
             <p className="text-xs text-[#758B83]">Suborder: {actionModal.suborder.suborder_number}</p>
+            {actionModal.orderItem && <p className="text-sm font-medium">Item: {actionModal.orderItem.product_name} ({actionModal.orderItem.size} / {actionModal.orderItem.color})</p>}
             <textarea
               required
               rows={3}

@@ -97,17 +97,8 @@ export function CheckoutPage() {
 
     setProcessing(true);
     if (!isSupabaseConfigured) {
-      const demoOrder = {
-        id: `demo-order-${Date.now()}`,
-        order_number: `VL${String(Date.now()).slice(-8)}`,
-        invoice_number: `INV-${String(Date.now()).slice(-8)}`,
-        payment_method: paymentMethod,
-        total_amount: total,
-      };
-      dispatch(clearCartState());
-      setConfirmedOrder(demoOrder);
       setProcessing(false);
-      dispatch(addToast({ title: `Order ${demoOrder.order_number} confirmed!`, type: 'success' }));
+      dispatch(addToast({ title: 'Checkout is unavailable until the commerce backend is configured.', type: 'error' }));
       return;
     }
     try {
@@ -159,7 +150,7 @@ export function CheckoutPage() {
         key: rzpOrder.key_id || import.meta.env.VITE_RAZORPAY_KEY_ID,
         amount: rzpOrder.amount,
         currency: rzpOrder.currency,
-        name: 'Verve & Loom',
+        name: 'Madora',
         description: `Order ${parentOrder.order_number}`,
         order_id: rzpOrder.razorpay_order_id,
         prefill: {

@@ -31,7 +31,7 @@ async function ensureUser(email, password, fullName, role, phone) {
 }
 
 async function seed() {
-  console.log('Seeding Verve & Loom demo users, vendors, stores & fashion products...');
+  console.log('Seeding Madora demo users, vendors, stores & fashion products...');
 
   const adminUser = await ensureUser('admin@verveandloom.in', 'Admin@12345', 'Ananya Deshpande (Super Admin)', 'admin', '+91 98200 11000');
   const vendor1User = await ensureUser('atelier@aurelialoom.in', 'Vendor@12345', 'Rhea Kapoor', 'vendor', '+91 98201 22001');

@@ -81,7 +81,7 @@ serve(async (req) => {
 
     // Notify vendor
     const messageMap: Record<string, string> = {
-      approved: 'Congratulations! Your Verve & Loom vendor application is approved. Your dashboard is now active.',
+      approved: 'Congratulations! Your Madora vendor application is approved. Your dashboard is now active.',
       rejected: `Your vendor application was not approved. Reason: ${reason}`,
       info_requested: `Additional information requested for your vendor application: ${reason ?? 'Please review your documents.'}`,
       suspended: `Your vendor store has been suspended. Reason: ${reason ?? 'Policy review.'}`,

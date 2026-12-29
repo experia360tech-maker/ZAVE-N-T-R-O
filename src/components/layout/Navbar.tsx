@@ -10,7 +10,6 @@ import { supabase } from '@/lib/supabase';
 import type { Category } from '@/types/database';
 import { signOutUser } from '@/store/slices/authSlice';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { demoCategories } from '@/lib/demoData';
 
 export function Navbar() {
   const navigate = useNavigate();
@@ -29,7 +28,7 @@ export function Navbar() {
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
-      setCategories(demoCategories);
+      setCategories([]);
       return;
     }
     supabase
@@ -82,7 +81,7 @@ export function Navbar() {
             </div>
             <div>
               <span className="font-display text-2xl font-bold tracking-tight text-[#123C3A]">
-                Verve & Loom
+                Madora
               </span>
             </div>
           </Link>
@@ -109,7 +108,7 @@ export function Navbar() {
             className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#D5A56D] px-3 py-1.5 text-xs font-semibold text-[#123C3A] hover:bg-[#D5A56D]/15"
           >
             <Store className="h-3.5 w-3.5 text-[#D5A56D]" />
-            Sell on Verve & Loom
+            Sell on Madora
           </Link>
 
           {compareCount > 0 && (

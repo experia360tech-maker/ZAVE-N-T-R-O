@@ -167,7 +167,7 @@ export function VendorRegisterPage() {
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="text-center mb-8">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E9E3D8] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#123C3A]">
-          <Store className="h-3.5 w-3.5" /> Partner With Verve & Loom
+          <Store className="h-3.5 w-3.5" /> Partner With Madora
         </span>
         <h1 className="mt-3 font-display text-4xl font-bold text-[#123C3A]">
           Vendor & Atelier Registration

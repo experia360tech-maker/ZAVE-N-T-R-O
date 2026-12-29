@@ -20,5 +20,14 @@ export async function getAuthenticatedUser(req: Request) {
 
   const { data: { user }, error } = await client.auth.getUser();
   if (error || !user) return { user: null, error: error?.message ?? 'Unauthorized' };
+
+  const { data: profile, error: profileError } = await getSupabaseAdmin()
+    .from('profiles')
+    .select('is_active')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (profileError || !profile?.is_active) {
+    return { user: null, error: 'This account is inactive or unavailable' };
+  }
   return { user, error: null };
 }

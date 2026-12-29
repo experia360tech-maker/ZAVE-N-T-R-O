@@ -7,7 +7,6 @@ import type { Category, Brand, Product, Store } from '@/types/database';
 import { ProductCard } from '@/components/common/ProductCard';
 import { RootState } from '@/store';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { demoCategories, demoBrands, demoProducts, demoStores } from '@/lib/demoData';
 
 export function HomePage() {
   const recentlyViewedIds = useSelector((s: RootState) => s.ui.recentlyViewedIds);
@@ -24,10 +23,10 @@ export function HomePage() {
     async function loadHomepage() {
       setLoading(true);
       if (!isSupabaseConfigured) {
-        setCategories(demoCategories);
-        setBrands(demoBrands);
-        setStores(demoStores);
-        setProducts(demoProducts);
+        setCategories([]);
+        setBrands([]);
+        setStores([]);
+        setProducts([]);
         setLoading(false);
         return;
       }

@@ -1,5 +1,5 @@
 -- ============================================================================
--- Verve & Loom Multi-Vendor Fashion & Lifestyle Marketplace
+-- Madora Multi-Vendor Fashion & Lifestyle Marketplace
 -- Migration 00001: Core PostgreSQL Schema, Constraints, Indexes & Triggers
 -- ============================================================================
 
@@ -687,7 +687,7 @@ CREATE TRIGGER trg_support_tickets_updated_at
 
 CREATE TABLE IF NOT EXISTS public.website_settings (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  site_name TEXT NOT NULL DEFAULT 'Verve & Loom',
+  site_name TEXT NOT NULL DEFAULT 'Madora',
   logo_url TEXT,
   favicon_url TEXT,
   contact_email TEXT NOT NULL DEFAULT 'concierge@verveandloom.in',
@@ -699,7 +699,7 @@ CREATE TABLE IF NOT EXISTS public.website_settings (
   free_shipping_threshold NUMERIC(10,2) NOT NULL DEFAULT 1999.00,
   tax_rate NUMERIC(5,2) NOT NULL DEFAULT 12.00,
   return_policy TEXT NOT NULL DEFAULT '14-day hassle-free returns on unworn items with original tags intact.',
-  terms_conditions TEXT NOT NULL DEFAULT 'Standard marketplace terms apply across all verified Verve & Loom ateliers.',
+  terms_conditions TEXT NOT NULL DEFAULT 'Standard marketplace terms apply across all verified Madora ateliers.',
   privacy_policy TEXT NOT NULL DEFAULT 'We protect your personal data in accordance with applicable data privacy laws.',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

@@ -12,7 +12,6 @@ import { persistCartItem } from '@/store/slices/cartSlice';
 import { toggleWishlistItem } from '@/store/slices/wishlistSlice';
 import { addToast, recordRecentlyViewed } from '@/store/slices/uiSlice';
 import { ProductCard } from '@/components/common/ProductCard';
-import { demoProducts } from '@/lib/demoData';
 
 export function ProductDetailPage() {
   const { slug } = useParams();
@@ -48,17 +47,7 @@ export function ProductDetailPage() {
       if (!slug) return;
       setLoading(true);
       if (!isSupabaseConfigured) {
-        const prod = demoProducts.find((item) => item.slug === slug);
-        if (prod) {
-          setProduct(prod);
-          dispatch(recordRecentlyViewed(prod.id));
-          const firstVar = prod.product_variants?.[0];
-          if (firstVar) {
-            setSelectedSize(firstVar.size);
-            setSelectedColor(firstVar.color_name);
-          }
-          setRelated(demoProducts.filter((item) => item.category_id === prod.category_id && item.id !== prod.id).slice(0, 4));
-        }
+        setProduct(null);
         setLoading(false);
         return;
       }
@@ -201,7 +190,7 @@ export function ProductDetailPage() {
       setReviews((prev) => [data, ...prev.filter((r) => r.id !== data.id)]);
       setReviewTitle('');
       setReviewComment('');
-      dispatch(addToast({ title: 'Thank you for your review!', type: 'success' }));
+      dispatch(addToast({ title: 'Review submitted for moderation', type: 'success' }));
     }
   };
 
@@ -501,7 +490,7 @@ export function ProductDetailPage() {
 
           <div className="lg:col-span-7 space-y-4">
             <h2 className="font-display text-2xl font-bold text-[#123C3A]">
-              Customer Reviews ({reviews.length})
+              Customer Reviews ({product.review_count})
             </h2>
             {reviews.length === 0 ? (
               <p className="text-sm text-[#758B83]">No reviews yet. Be the first to review this piece.</p>
@@ -516,8 +505,10 @@ export function ProductDetailPage() {
                       <Star className="h-3.5 w-3.5 fill-[#D5A56D] text-[#D5A56D]" /> {r.rating}/5
                     </span>
                   </div>
+                  {r.moderation_status === 'pending' && r.customer_id === user?.id && <p className="mt-2 text-xs font-semibold text-[#B95D50]">Your review is awaiting moderation.</p>}
                   {r.title && <p className="mt-1 font-medium text-sm text-[#202B2A]">{r.title}</p>}
                   <p className="mt-1 text-sm text-[#758B83]">{r.comment}</p>
+                  {r.vendor_reply && <p className="mt-3 rounded-lg bg-[#F7F4ED] p-3 text-sm"><strong>Vendor reply:</strong> {r.vendor_reply}</p>}
                 </div>
               ))
             )}

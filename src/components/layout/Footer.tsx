@@ -21,7 +21,7 @@ export function Footer() {
     if (error && !error.message.includes('duplicate')) {
       dispatch(addToast({ title: error.message, type: 'error' }));
     } else {
-      dispatch(addToast({ title: 'Welcome to the Verve & Loom Journal!', type: 'success' }));
+      dispatch(addToast({ title: 'Welcome to the Madora Journal!', type: 'success' }));
       setEmail('');
     }
   };
@@ -62,7 +62,7 @@ export function Footer() {
       {/* Main Footer Columns */}
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
         <div>
-          <span className="font-display text-2xl font-bold text-white">Verve & Loom</span>
+          <span className="font-display text-2xl font-bold text-white">Madora</span>
           <p className="mt-3 text-sm leading-relaxed text-[#E9E3D8]/80">
             A curated multi-vendor fashion and lifestyle marketplace connecting discerning shoppers with verified independent Indian ateliers.
           </p>
@@ -109,7 +109,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-white/10 py-5 text-center text-xs text-[#E9E3D8]/70">
-        © {new Date().getFullYear()} Verve & Loom Marketplace. All rights reserved.
+        © {new Date().getFullYear()} Madora Marketplace. All rights reserved.
       </div>
     </footer>
   );
