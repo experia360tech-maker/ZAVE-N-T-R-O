@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import type { Profile, Vendor, Store } from '@/types/database';
+import { clearStoredApiSession, getStoredApiSession } from '@/lib/apiAuth';
 
 interface AuthState {
   user: { id: string; email: string } | null;
@@ -25,6 +26,15 @@ const initialState: AuthState = {
 export const fetchSessionAndProfile = createAsyncThunk(
   'auth/fetchSessionAndProfile',
   async (_, { rejectWithValue }) => {
+    const apiSession = getStoredApiSession();
+    if (apiSession) {
+      return {
+        user: { id: apiSession.profile.id, email: apiSession.profile.email },
+        profile: apiSession.profile,
+        vendor: null,
+        store: null,
+      };
+    }
     if (!isSupabaseConfigured) {
       return { user: null, profile: null, vendor: null, store: null };
     }
@@ -75,6 +85,7 @@ export const fetchSessionAndProfile = createAsyncThunk(
 );
 
 export const signOutUser = createAsyncThunk('auth/signOutUser', async () => {
+  clearStoredApiSession();
   if (isSupabaseConfigured) {
     await supabase.auth.signOut();
   }
@@ -92,6 +103,14 @@ const authSlice = createSlice({
     },
     setStore(state, action: PayloadAction<Store | null>) {
       state.store = action.payload;
+    },
+    setApiSession(state, action: PayloadAction<Profile>) {
+      state.user = { id: action.payload.id, email: action.payload.email };
+      state.profile = action.payload;
+      state.vendor = null;
+      state.store = null;
+      state.initialized = true;
+      state.error = null;
     },
   },
   extraReducers: (builder) => {
@@ -122,5 +141,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { setAuthError, setProfile, setStore } = authSlice.actions;
+export const { setAuthError, setProfile, setStore, setApiSession } = authSlice.actions;
 export default authSlice.reducer;

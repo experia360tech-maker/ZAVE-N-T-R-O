@@ -34,12 +34,7 @@ To publish it the first time, enable **Settings → Pages → Build and deployme
    supabase functions deploy process-payout
    ```
 
-5. **Seed Demo Users & Fashion Catalog**
-   ```bash
-   VITE_SUPABASE_URL=https://your-ref.supabase.co SUPABASE_SERVICE_ROLE_KEY=your-service-key npm run seed:demo
-   ```
-
-6. **Run the Application**
+5. **Run the Application**
    ```bash
    npm run dev
    ```

@@ -107,8 +107,7 @@ export function CartPage() {
           {items.map((item) => {
             const img =
               item.product.product_images?.find((i) => i.is_primary)?.image_url ??
-              item.product.product_images?.[0]?.image_url ??
-              'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=400&q=80';
+              item.product.product_images?.[0]?.image_url;
             const unitPrice = item.product.sale_price ?? item.product.price;
             const sizes = Array.from(
               new Set((item.product.product_variants ?? []).map((v) => v.size))
@@ -123,7 +122,7 @@ export function CartPage() {
                 className="card-surface flex flex-col sm:flex-row gap-4 p-4"
               >
                 <Link to={`/product/${item.product.slug}`} className="h-32 w-24 shrink-0 overflow-hidden rounded-lg bg-[#E9E3D8]">
-                  <img src={img} alt={item.product.name} className="h-full w-full object-cover" />
+                  {img && <img src={img} alt={item.product.name} className="h-full w-full object-cover" />}
                 </Link>
                 <div className="flex flex-1 flex-col justify-between">
                   <div className="flex items-start justify-between gap-2">

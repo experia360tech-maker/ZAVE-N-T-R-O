@@ -28,7 +28,12 @@ export function ProtectedRoute({
   }
 
   if (!user || !profile) {
-    const loginPath = allowedRoles.includes('admin') ? '/admin/login' : '/login';
+    const returnPath = `${location.pathname}${location.search}`;
+    const loginPath = allowedRoles.includes('admin')
+      ? `/admin/login?redirect=${encodeURIComponent(returnPath)}`
+      : allowedRoles.length === 1 && allowedRoles[0] === 'vendor'
+        ? `/vendor/login?redirect=${encodeURIComponent(returnPath)}`
+        : `/login?redirect=${encodeURIComponent(returnPath)}`;
     return <Navigate to={loginPath} state={{ from: location }} replace />;
   }
 
@@ -38,7 +43,7 @@ export function ProtectedRoute({
         <div className="card-surface p-8">
           <h2 className="text-2xl font-semibold text-[#B95D50]">Account Deactivated</h2>
           <p className="mt-2 text-sm text-[#758B83]">
-            Your account has been deactivated by an administrator. Please contact concierge@verveandloom.in for assistance.
+            Your account has been deactivated by an administrator. Please contact marketplace support for assistance.
           </p>
         </div>
       </div>

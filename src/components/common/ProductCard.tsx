@@ -23,8 +23,7 @@ export function ProductCard({ product, viewMode = 'grid' }: ProductCardProps) {
   const isCompared = compareIds.includes(product.id);
   const primaryImg =
     product.product_images?.find((i) => i.is_primary)?.image_url ??
-    product.product_images?.[0]?.image_url ??
-    'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=800&q=80';
+    product.product_images?.[0]?.image_url;
 
   const discount = getDiscountPercent(product.price, product.sale_price);
   const activePrice = product.sale_price ?? product.price;
@@ -86,11 +85,7 @@ export function ProductCard({ product, viewMode = 'grid' }: ProductCardProps) {
     return (
       <div className="card-surface flex flex-col sm:flex-row overflow-hidden transition hover:shadow-md">
         <Link to={`/product/${product.slug}`} className="relative sm:w-56 shrink-0 bg-[#E9E3D8]/40">
-          <img
-            src={primaryImg}
-            alt={product.name}
-            className="h-60 sm:h-full w-full object-cover"
-          />
+          {primaryImg && <img src={primaryImg} alt={product.name} className="h-60 sm:h-full w-full object-cover" />}
           {discount > 0 && (
             <span className="absolute left-3 top-3 rounded-full bg-[#B95D50] px-2.5 py-0.5 text-xs font-semibold text-white">
               -{discount}%
@@ -143,12 +138,14 @@ export function ProductCard({ product, viewMode = 'grid' }: ProductCardProps) {
   return (
     <div className="group card-surface flex flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover:shadow-md">
       <Link to={`/product/${product.slug}`} className="relative aspect-[3/4] overflow-hidden bg-[#E9E3D8]/40">
-        <img
-          src={primaryImg}
-          alt={product.name}
-          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-          loading="lazy"
-        />
+        {primaryImg && (
+          <img
+            src={primaryImg}
+            alt={product.name}
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            loading="lazy"
+          />
+        )}
         <div className="absolute left-3 top-3 flex flex-col gap-1.5">
           {discount > 0 && (
             <span className="rounded-full bg-[#B95D50] px-2.5 py-0.5 text-xs font-semibold text-white">

@@ -1,14 +1,27 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { Mail, Phone, MapPin, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { addToast } from '@/store/slices/uiSlice';
+import type { Category } from '@/types/database';
+import { fetchApiCategories } from '@/lib/catalogApi';
+import { isSupabaseConfigured } from '@/lib/supabase';
 
 export function Footer() {
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
   const dispatch = useDispatch();
+
+  useEffect(() => {
+    if (import.meta.env.VITE_API_URL) {
+      fetchApiCategories().then(setCategories).catch((error) => console.error('Could not load footer categories:', error));
+    } else if (isSupabaseConfigured) {
+      supabase.from('categories').select('*').eq('is_visible', true).order('display_order')
+        .then(({ data }) => { if (data) setCategories(data); });
+    }
+  }, []);
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,22 +79,16 @@ export function Footer() {
           <p className="mt-3 text-sm leading-relaxed text-[#E9E3D8]/80">
             A curated multi-vendor fashion and lifestyle marketplace connecting discerning shoppers with verified independent Indian ateliers.
           </p>
-          <div className="mt-4 space-y-2 text-xs text-[#E9E3D8]/80">
-            <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-[#D5A56D]" /> 14 Kala Ghoda Heritage Lane, Mumbai</p>
-            <p className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-[#D5A56D]" /> +91 22 4890 1200</p>
-            <p className="flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-[#D5A56D]" /> concierge@verveandloom.in</p>
-          </div>
         </div>
 
         <div>
           <h4 className="text-sm font-semibold uppercase tracking-wider text-[#D5A56D]">Categories</h4>
           <ul className="mt-4 space-y-2.5 text-sm text-[#E9E3D8]/80">
-            <li><Link to="/shop?category=women" className="hover:text-white">Women</Link></li>
-            <li><Link to="/shop?category=men" className="hover:text-white">Men</Link></li>
-            <li><Link to="/shop?category=ethnic-wear" className="hover:text-white">Ethnic Wear</Link></li>
-            <li><Link to="/shop?category=western-wear" className="hover:text-white">Western Wear</Link></li>
-            <li><Link to="/shop?category=footwear" className="hover:text-white">Footwear</Link></li>
-            <li><Link to="/shop?category=jewellery" className="hover:text-white">Jewellery & Beauty</Link></li>
+            {categories.filter((category) => !category.parent_id).map((category) => (
+              <li key={category.id}>
+                <Link to={`/shop?category=${category.slug}`} className="hover:text-white">{category.name}</Link>
+              </li>
+            ))}
           </ul>
         </div>
 

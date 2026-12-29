@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState } from '@/store';
 import { fetchSessionAndProfile } from '@/store/slices/authSlice';
@@ -49,10 +49,22 @@ export default function App() {
 
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <div className="flex min-h-screen flex-col bg-[#F7F4ED] text-[#202B2A]">
-        <Navbar />
-        <main className="flex-1">
-          <Routes>
+      <AppLayout />
+    </BrowserRouter>
+  );
+}
+
+function AppLayout() {
+  const { pathname } = useLocation();
+  const isAuthPage = ['/login', '/register', '/forgot-password', '/reset-password', '/admin/login'].includes(pathname);
+  const isAdminOrVendorPage = pathname.startsWith('/admin') || pathname.startsWith('/vendor');
+  const showStoreChrome = !isAuthPage && !isAdminOrVendorPage;
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#F7F4ED] text-[#202B2A]">
+      {showStoreChrome && <Navbar />}
+      <main className="flex-1">
+        <Routes>
             {/* Public Customer Storefront */}
             <Route path="/" element={<HomePage />} />
             <Route path="/shop" element={<ShopPage />} />
@@ -67,6 +79,7 @@ export default function App() {
 
             {/* Auth */}
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/vendor/login" element={<LoginPage vendorMode />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -139,11 +152,10 @@ export default function App() {
 
             {/* 404 */}
             <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </main>
-        <Footer />
-        <ToastContainer />
-      </div>
-    </BrowserRouter>
+        </Routes>
+      </main>
+      {showStoreChrome && <Footer />}
+      <ToastContainer />
+    </div>
   );
 }

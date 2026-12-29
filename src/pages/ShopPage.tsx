@@ -6,6 +6,8 @@ import type { Brand, Category, Product, Store } from '@/types/database';
 import { ProductCard } from '@/components/common/ProductCard';
 import { getDiscountPercent } from '@/lib/format';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { fetchApiCategories, fetchApiProducts } from '@/lib/catalogApi';
+import { BackendSetupNotice } from '@/components/common/BackendSetupNotice';
 
 const PAGE_SIZE = 12;
 
@@ -48,6 +50,22 @@ export function ShopPage() {
   useEffect(() => {
     async function loadCatalog() {
       setLoading(true);
+      if (import.meta.env.VITE_API_URL) {
+        try {
+          const [apiProducts, apiCategories] = await Promise.all([
+            fetchApiProducts(),
+            fetchApiCategories(),
+          ]);
+          setProducts(apiProducts);
+          setCategories(apiCategories);
+          setBrands([]);
+          setStores(Array.from(new Map(apiProducts.flatMap((product) => product.stores ? [[product.stores.id, product.stores] as const] : [])).values()));
+          setLoading(false);
+          return;
+        } catch (error) {
+          console.error('Could not load the live marketplace catalog:', error);
+        }
+      }
       if (!isSupabaseConfigured) {
         setProducts([]);
         setCategories([]);
@@ -100,7 +118,14 @@ export function ShopPage() {
             p.categories?.name.toLowerCase().includes(q);
           if (!match) return false;
         }
-        if (selectedCategory && p.categories?.slug !== selectedCategory) return false;
+        if (selectedCategory) {
+          const selected = categories.find((category) => category.slug === selectedCategory);
+          const productCategory = categories.find((category) => category.id === p.category_id);
+          if (
+            productCategory?.slug !== selectedCategory &&
+            (!selected || productCategory?.parent_id !== selected.id)
+          ) return false;
+        }
         if (selectedBrand && p.brands?.slug !== selectedBrand) return false;
         if (selectedVendor && p.vendor_id !== selectedVendor) return false;
         if (activePrice > maxPrice) return false;
@@ -125,6 +150,7 @@ export function ShopPage() {
       });
   }, [
     products,
+    categories,
     query,
     selectedCategory,
     selectedBrand,
@@ -337,6 +363,7 @@ export function ShopPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <BackendSetupNotice />
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E9E3D8] pb-5">
         <div>
           <h1 className="font-display text-3xl font-bold text-[#123C3A]">

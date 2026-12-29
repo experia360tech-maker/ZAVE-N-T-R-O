@@ -12,6 +12,7 @@ import { persistCartItem } from '@/store/slices/cartSlice';
 import { toggleWishlistItem } from '@/store/slices/wishlistSlice';
 import { addToast, recordRecentlyViewed } from '@/store/slices/uiSlice';
 import { ProductCard } from '@/components/common/ProductCard';
+import { fetchApiProducts } from '@/lib/catalogApi';
 
 export function ProductDetailPage() {
   const { slug } = useParams();
@@ -46,6 +47,22 @@ export function ProductDetailPage() {
     async function loadProduct() {
       if (!slug) return;
       setLoading(true);
+      if (import.meta.env.VITE_API_URL) {
+        try {
+          const products = await fetchApiProducts();
+          const apiProduct = products.find((item) => item.slug === slug) ?? null;
+          setProduct(apiProduct);
+          if (apiProduct) {
+            dispatch(recordRecentlyViewed(apiProduct.id));
+            setRelated(products.filter((item) => item.category_id === apiProduct.category_id && item.id !== apiProduct.id).slice(0, 4));
+            setReviews([]);
+          }
+          setLoading(false);
+          return;
+        } catch (error) {
+          console.error('Could not load product from the marketplace API:', error);
+        }
+      }
       if (!isSupabaseConfigured) {
         setProduct(null);
         setLoading(false);
@@ -109,8 +126,7 @@ export function ProductDetailPage() {
 
   const images = (product.product_images ?? []).sort((a, b) => a.display_order - b.display_order);
   const currentImg =
-    images[activeImage]?.image_url ??
-    'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=900&q=80';
+    images[activeImage]?.image_url;
 
   const variants = product.product_variants ?? [];
   const sizes = Array.from(new Set(variants.map((v) => v.size)));
@@ -218,13 +234,15 @@ export function ProductDetailPage() {
             onClick={() => setZoomed(!zoomed)}
             className="relative aspect-[3/4] cursor-zoom-in overflow-hidden rounded-2xl border border-[#E9E3D8] bg-white"
           >
-            <img
-              src={currentImg}
-              alt={product.name}
-              className={`h-full w-full object-cover transition duration-500 ${
-                zoomed ? 'scale-150 cursor-zoom-out' : 'hover:scale-105'
-              }`}
-            />
+            {currentImg && (
+              <img
+                src={currentImg}
+                alt={product.name}
+                className={`h-full w-full object-cover transition duration-500 ${
+                  zoomed ? 'scale-150 cursor-zoom-out' : 'hover:scale-105'
+                }`}
+              />
+            )}
             {discount > 0 && (
               <span className="absolute left-4 top-4 rounded-full bg-[#B95D50] px-3 py-1 text-xs font-bold text-white">
                 Save {discount}%
