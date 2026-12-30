@@ -71,8 +71,8 @@ export function LoginPage({ adminMode = false, vendorMode = false }: { adminMode
         ]);
         dispatch(addToast({ title: `Welcome back, ${apiSession.profile.full_name || 'Shopper'}!`, type: 'success' }));
         const redirect = searchParams.get('redirect');
-        if (redirect) navigate(redirect);
-        else if (apiSession.profile.role === 'admin') navigate('/admin');
+        if (apiSession.profile.role === 'admin') navigate('/admin');
+        else if (redirect) navigate(redirect);
         else if (apiSession.profile.role === 'vendor') navigate('/vendor/dashboard');
         else navigate('/dashboard');
         return;
@@ -105,10 +105,10 @@ export function LoginPage({ adminMode = false, vendorMode = false }: { adminMode
       dispatch(addToast({ title: `Welcome back, ${res.profile.full_name || 'Shopper'}!`, type: 'success' }));
 
       const redirect = searchParams.get('redirect');
-      if (redirect) {
-        navigate(redirect);
-      } else if (role === 'admin') {
+      if (role === 'admin') {
         navigate('/admin');
+      } else if (redirect) {
+        navigate(redirect);
       } else if (role === 'vendor') {
         navigate(res?.vendor?.status === 'approved' ? '/vendor/dashboard' : '/vendor/status');
       } else {

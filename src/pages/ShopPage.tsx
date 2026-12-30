@@ -10,7 +10,7 @@ import { fetchApiCategories, fetchApiProducts } from '@/lib/catalogApi';
 import { BackendSetupNotice } from '@/components/common/BackendSetupNotice';
 import { hasMarketplaceApi } from '@/lib/apiBase';
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 24;
 
 export function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();

@@ -1,6 +1,9 @@
 import type { Category, Product, ProductImage, Store } from '@/types/database';
 import { apiBaseUrl } from '@/lib/apiBase';
 
+const PUBLIC_CATALOG_TTL_MS = 30_000;
+const catalogRequests = new Map<string, { expiresAt: number; request: Promise<unknown> }>();
+
 interface ApiCategory {
   id: number | string;
   parent_id?: number | string | null;
@@ -31,17 +34,28 @@ interface ApiProduct {
 };
 
 async function getData<T>(path: string): Promise<T[]> {
+  const cached = catalogRequests.get(path);
+  if (cached && cached.expiresAt > Date.now()) return cached.request as Promise<T[]>;
   if (!apiBaseUrl) throw new Error('VITE_API_URL is not configured.');
-  let response: Response;
+  const request = (async () => {
+    let response: Response;
+    try {
+      response = await fetch(`${apiBaseUrl}/api/v1/${path}`);
+    } catch {
+      throw new Error(`Could not reach the marketplace API for ${path}. Check that VITE_API_URL points to a running API and that its CORS settings allow this site.`);
+    }
+    if (!response.ok) throw new Error(`Catalog request failed (${response.status}): ${path}`);
+    const result = (await response.json()) as { data?: T[] };
+    if (!Array.isArray(result.data)) throw new Error(`Unexpected catalog response: ${path}`);
+    return result.data;
+  })();
+  catalogRequests.set(path, { expiresAt: Date.now() + PUBLIC_CATALOG_TTL_MS, request });
   try {
-    response = await fetch(`${apiBaseUrl}/api/v1/${path}`);
-  } catch {
-    throw new Error(`Could not reach the marketplace API for ${path}. Check that VITE_API_URL points to a running API and that its CORS settings allow this site.`);
+    return await request;
+  } catch (error) {
+    catalogRequests.delete(path);
+    throw error;
   }
-  if (!response.ok) throw new Error(`Catalog request failed (${response.status}): ${path}`);
-  const result = (await response.json()) as { data?: T[] };
-  if (!Array.isArray(result.data)) throw new Error(`Unexpected catalog response: ${path}`);
-  return result.data;
 }
 
 export async function fetchApiCategories(): Promise<Category[]> {

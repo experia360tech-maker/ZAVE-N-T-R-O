@@ -106,7 +106,19 @@ export function HomePage() {
     .filter((product) => product.sale_price != null && Number(product.sale_price) < Number(product.price))
     .sort((a, b) => Number(b.price) - Number(b.sale_price) - (Number(a.price) - Number(a.sale_price)))
     .slice(0, 4), [products]);
-  const currentHero = heroBanners.length ? heroBanners[activeHero % heroBanners.length] : null;
+  const hasLiveHero = heroBanners.length > 0;
+  const currentHero: HomeBanner = hasLiveHero
+    ? heroBanners[activeHero % heroBanners.length]
+    : {
+        id: 'madora-editorial-hero',
+        title: 'Timeless Everyday Style',
+        subtitle: 'Curated fashion for modern wardrobes — from everyday essentials to statement pieces.',
+        cta_text: 'Shop New Arrivals',
+        cta_link: '/shop?sort=newest',
+        image_url: `${import.meta.env.BASE_URL}images/madora-home-hero.png`,
+        placement: 'hero',
+        display_order: 0,
+      };
   const categoryTiles = categories.slice(0, 15);
 
   const moveHero = (step: number) => {
@@ -116,22 +128,27 @@ export function HomePage() {
   return (
     <main className="pb-8 sm:pb-12">
       {currentHero && <section className="relative border-y border-[#E9E3D8] bg-[#EFE7DA]">
-        <div className="mx-auto grid min-h-[340px] max-w-7xl lg:min-h-[430px] lg:grid-cols-2">
+        <div className="mx-auto grid min-h-[360px] max-w-7xl lg:min-h-[430px] lg:grid-cols-2">
           <div className="flex flex-col justify-center px-6 py-12 sm:px-12 lg:py-16 xl:px-16">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#52625D]">{currentHero.placement.replace('_', ' ')}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#52625D]">{hasLiveHero ? currentHero.placement.replace('_', ' ') : 'The atelier collection'}</p>
             <h1 className="mt-3 max-w-xl font-display text-4xl font-semibold leading-[1.02] text-[#123C3A] sm:text-5xl lg:text-6xl">{currentHero.title}</h1>
             {currentHero.subtitle && <p className="mt-5 max-w-lg text-sm leading-6 text-[#52625D] sm:text-base">{currentHero.subtitle}</p>}
             <div className="mt-6 flex flex-wrap gap-3">
               {currentHero.cta_text && <Link to={currentHero.cta_link || '/shop'} className="btn-primary px-6 py-3">{currentHero.cta_text}<ArrowRight className="h-4 w-4" /></Link>}
-              <Link to="/shop" className="btn-outline border-[#123C3A]/40 bg-transparent px-6 py-3">Explore the collection</Link>
+              <Link to="/shop" className="btn-outline border-[#123C3A]/40 bg-transparent px-6 py-3">Explore Collections</Link>
             </div>
+            {!hasLiveHero && <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-medium text-[#52625D]">
+              <span className="inline-flex items-center gap-2"><Truck className="h-4 w-4 text-[#123C3A]" />Complimentary shipping</span>
+              <span className="inline-flex items-center gap-2"><RotateCcw className="h-4 w-4 text-[#123C3A]" />Easy returns</span>
+              <span className="inline-flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-[#123C3A]" />Secure checkout</span>
+            </div>}
             {heroBanners.length > 1 && <div className="mt-7 flex items-center gap-2" aria-label="Hero slides">
               {heroBanners.map((banner, index) => <button key={banner.id} type="button" onClick={() => setActiveHero(index)} aria-label={`Show campaign ${index + 1}`} aria-current={activeHero === index} className={`h-2 rounded-full transition-all ${activeHero === index ? 'w-7 bg-[#123C3A]' : 'w-2 bg-[#758B83]/40'}`} />)}
             </div>}
           </div>
           <div className="relative min-h-[250px] overflow-hidden bg-[#E1D5C5] lg:min-h-full">
             <img src={currentHero.image_url} alt={currentHero.title} className="absolute inset-0 h-full w-full object-cover" />
-            {heroBanners.length > 1 && <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between px-4">
+            {hasLiveHero && heroBanners.length > 1 && <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between px-4">
               <button type="button" onClick={() => moveHero(-1)} aria-label="Previous campaign" className="grid h-10 w-10 place-items-center rounded-full bg-white/90 text-[#123C3A] shadow"><ArrowLeft className="h-4 w-4" /></button>
               <button type="button" onClick={() => moveHero(1)} aria-label="Next campaign" className="grid h-10 w-10 place-items-center rounded-full bg-white/90 text-[#123C3A] shadow"><ArrowRight className="h-4 w-4" /></button>
             </div>}

@@ -391,7 +391,7 @@ export function CustomerDashboard({ initialTab = 'profile' }: { initialTab?: Tab
                 </div>
                 {isEditingProfile ? (
                   <form onSubmit={handleSaveProfile} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <label className="account-field">Full Name<input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="account-control" /></label>
+                    <label className="account-field"><span>Full Name<span className="ml-0.5 inline-block align-baseline leading-none text-red-600" aria-label="required">*</span></span><input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="account-control" /></label>
                     <label className="account-field">Email Address<input value={profile?.email ?? ''} disabled className="account-control" /></label>
                     <label className="account-field">Mobile Number<input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="account-control" /></label>
                     <label className="account-field">Date of Birth<input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className="account-control" /></label>

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { Heart, ShoppingBag, Star, GitCompare } from 'lucide-react';
@@ -14,14 +15,11 @@ interface ProductCardProps {
   viewMode?: 'grid' | 'list';
 }
 
-export function ProductCard({ product, viewMode = 'grid' }: ProductCardProps) {
+export const ProductCard = memo(function ProductCard({ product, viewMode = 'grid' }: ProductCardProps) {
   const dispatch = useDispatch<AppDispatch>();
-  const user = useSelector((s: RootState) => s.auth.user);
-  const wishlistIds = useSelector((s: RootState) => s.wishlist.productIds);
-  const compareIds = useSelector((s: RootState) => s.ui.compareIds);
-
-  const isWishlisted = wishlistIds.includes(product.id);
-  const isCompared = compareIds.includes(product.id);
+  const userId = useSelector((s: RootState) => s.auth.user?.id);
+  const isWishlisted = useSelector((s: RootState) => s.wishlist.productIds.includes(product.id));
+  const isCompared = useSelector((s: RootState) => s.ui.compareIds.includes(product.id));
   const primaryImg =
     product.product_images?.find((i) => i.is_primary)?.image_url ??
     product.product_images?.[0]?.image_url;
@@ -43,7 +41,7 @@ export function ProductCard({ product, viewMode = 'grid' }: ProductCardProps) {
     }
     await dispatch(
       persistCartItem({
-        userId: user?.id,
+        userId,
         item: {
           product_id: product.id,
           variant_id: firstVariant?.id ?? null,
@@ -59,11 +57,11 @@ export function ProductCard({ product, viewMode = 'grid' }: ProductCardProps) {
 
   const handleWishlist = async (e: React.MouseEvent) => {
     e.preventDefault();
-    if (!user) {
+    if (!userId) {
       dispatch(addToast({ title: 'Please sign in to save items to your wishlist', type: 'info' }));
       return;
     }
-    await dispatch(toggleWishlistItem({ userId: user.id, productId: product.id }));
+    await dispatch(toggleWishlistItem({ userId, productId: product.id }));
     dispatch(
       addToast({
         title: isWishlisted ? 'Removed from wishlist' : 'Saved to wishlist',
@@ -216,4 +214,4 @@ export function ProductCard({ product, viewMode = 'grid' }: ProductCardProps) {
       </div>
     </div>
   );
-}
+});

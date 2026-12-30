@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState } from '@/store';
@@ -12,22 +12,26 @@ import { Footer } from '@/components/layout/Footer';
 import { ToastContainer } from '@/components/common/ToastContainer';
 import { ProtectedRoute } from '@/components/common/ProtectedRoute';
 
-import { HomePage } from '@/pages/HomePage';
-import { ShopPage } from '@/pages/ShopPage';
-import { ProductDetailPage } from '@/pages/ProductDetailPage';
-import { CartPage } from '@/pages/CartPage';
-import { CheckoutPage } from '@/pages/CheckoutPage';
-import { ComparePage } from '@/pages/ComparePage';
-import { LoginPage } from '@/pages/auth/LoginPage';
-import { RegisterPage } from '@/pages/auth/RegisterPage';
-import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/ForgotPasswordPage';
-import { CustomerDashboard } from '@/pages/customer/CustomerDashboard';
-import { VendorRegisterPage } from '@/pages/vendor/VendorRegisterPage';
-import { VendorStatusPage } from '@/pages/vendor/VendorStatusPage';
-import { VendorDashboard } from '@/pages/vendor/VendorDashboard';
-import { VendorNotificationsPage } from '@/pages/vendor/VendorNotificationsPage';
-import { AdminDashboard } from '@/pages/admin/AdminDashboard';
-import { HelpCenterPage, ContactSupportPage, PolicyPage, NotFoundPage } from '@/pages/SupportPages';
+const HomePage = lazy(() => import('@/pages/HomePage').then((module) => ({ default: module.HomePage })));
+const ShopPage = lazy(() => import('@/pages/ShopPage').then((module) => ({ default: module.ShopPage })));
+const ProductDetailPage = lazy(() => import('@/pages/ProductDetailPage').then((module) => ({ default: module.ProductDetailPage })));
+const CartPage = lazy(() => import('@/pages/CartPage').then((module) => ({ default: module.CartPage })));
+const CheckoutPage = lazy(() => import('@/pages/CheckoutPage').then((module) => ({ default: module.CheckoutPage })));
+const ComparePage = lazy(() => import('@/pages/ComparePage').then((module) => ({ default: module.ComparePage })));
+const LoginPage = lazy(() => import('@/pages/auth/LoginPage').then((module) => ({ default: module.LoginPage })));
+const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage').then((module) => ({ default: module.RegisterPage })));
+const ForgotPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage').then((module) => ({ default: module.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage').then((module) => ({ default: module.ResetPasswordPage })));
+const CustomerDashboard = lazy(() => import('@/pages/customer/CustomerDashboard').then((module) => ({ default: module.CustomerDashboard })));
+const VendorRegisterPage = lazy(() => import('@/pages/vendor/VendorRegisterPage').then((module) => ({ default: module.VendorRegisterPage })));
+const VendorStatusPage = lazy(() => import('@/pages/vendor/VendorStatusPage').then((module) => ({ default: module.VendorStatusPage })));
+const VendorDashboard = lazy(() => import('@/pages/vendor/VendorDashboard').then((module) => ({ default: module.VendorDashboard })));
+const VendorNotificationsPage = lazy(() => import('@/pages/vendor/VendorNotificationsPage').then((module) => ({ default: module.VendorNotificationsPage })));
+const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard').then((module) => ({ default: module.AdminDashboard })));
+const HelpCenterPage = lazy(() => import('@/pages/SupportPages').then((module) => ({ default: module.HelpCenterPage })));
+const ContactSupportPage = lazy(() => import('@/pages/SupportPages').then((module) => ({ default: module.ContactSupportPage })));
+const PolicyPage = lazy(() => import('@/pages/SupportPages').then((module) => ({ default: module.PolicyPage })));
+const NotFoundPage = lazy(() => import('@/pages/SupportPages').then((module) => ({ default: module.NotFoundPage })));
 
 export default function App() {
   const dispatch = useDispatch<AppDispatch>();
@@ -65,6 +69,7 @@ function AppLayout() {
     <div className="flex min-h-screen min-w-0 flex-col bg-[#F7F4ED] text-[#202B2A]">
       {showStoreChrome && <Navbar />}
       <main className="min-w-0 flex-1">
+        <Suspense fallback={<div className="mx-auto min-h-[50vh] w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8" aria-label="Loading page"><div className="h-64 animate-pulse rounded-xl bg-[#E9E3D8]" /></div>}>
         <Routes>
             {/* Public Customer Storefront */}
             <Route path="/" element={<HomePage />} />
@@ -162,6 +167,7 @@ function AppLayout() {
             {/* 404 */}
             <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </Suspense>
       </main>
       {showStoreChrome && <Footer />}
       <ToastContainer />
