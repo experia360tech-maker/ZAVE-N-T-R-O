@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import type { UserRole } from '@/types/database';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { PageLoadingSkeleton } from '@/components/common/PageLoadingSkeleton';
 
 interface ProtectedRouteProps {
   allowedRoles: UserRole[];
@@ -21,11 +22,7 @@ export function ProtectedRoute({
   const location = useLocation();
 
   if (!initialized || loading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#E9E3D8] border-t-[#123C3A]" />
-      </div>
-    );
+    return <PageLoadingSkeleton dashboard />;
   }
 
   if (!user || !profile) {

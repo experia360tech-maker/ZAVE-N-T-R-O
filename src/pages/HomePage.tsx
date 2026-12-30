@@ -173,6 +173,16 @@ export function HomePage() {
         </ul>
       </nav>}
 
+      {loading && categories.length === 0 && <section aria-label="Loading categories" className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
+        <div className="mb-5 h-8 w-52 animate-pulse rounded-lg bg-[#E9E3D8]" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+          {Array.from({ length: 10 }, (_, index) => <div key={index} className="overflow-hidden rounded-xl border border-[#E9E3D8] bg-white">
+            <div className="aspect-[1.45] animate-pulse bg-[#E9E3D8]" />
+            <div className="h-9 animate-pulse border-t border-[#E9E3D8] bg-[#F0ECE4]" />
+          </div>)}
+        </div>
+      </section>}
+
       {categoryTiles.length > 0 && <section className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
         <SectionHeading eyebrow="Explore departments" title="Shop by Category" link="/shop" />
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
@@ -189,6 +199,16 @@ export function HomePage() {
 
       {newArrivals.length > 0 && <ProductRow eyebrow="Just landed" title="New Arrivals" link="/shop?sort=newest" products={newArrivals} />}
       {markdowns.length > 0 && <ProductRow eyebrow="Limited privileges" title="Curated Markdowns" link="/shop?filter=sale" products={markdowns} />}
+
+      {loading && products.length === 0 && <section aria-label="Loading products" className="mx-auto mt-9 max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-4 h-8 w-48 animate-pulse rounded-lg bg-[#E9E3D8]" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, index) => <div key={index} className="overflow-hidden rounded-xl border border-[#E9E3D8] bg-white">
+            <div className="aspect-[4/5] animate-pulse bg-[#E9E3D8]" />
+            <div className="space-y-2 p-3"><div className="h-3 w-2/3 animate-pulse rounded bg-[#E9E3D8]" /><div className="h-4 w-full animate-pulse rounded bg-[#F0ECE4]" /><div className="h-4 w-1/2 animate-pulse rounded bg-[#E9E3D8]" /></div>
+          </div>)}
+        </div>
+      </section>}
 
       {(settings?.free_shipping_threshold != null || settings?.return_policy) && <section className="mx-auto mt-8 grid max-w-7xl gap-3 px-4 sm:grid-cols-2 sm:px-6 lg:px-8">
         {settings?.free_shipping_threshold != null && <ValueCard icon={<Truck className="h-5 w-5" />} title="Complimentary shipping" detail={`On orders above ₹${Number(settings.free_shipping_threshold).toLocaleString('en-IN')}`} />}

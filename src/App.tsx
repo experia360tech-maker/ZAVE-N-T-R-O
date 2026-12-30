@@ -11,6 +11,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { ToastContainer } from '@/components/common/ToastContainer';
 import { ProtectedRoute } from '@/components/common/ProtectedRoute';
+import { PageLoadingSkeleton } from '@/components/common/PageLoadingSkeleton';
 
 const HomePage = lazy(() => import('@/pages/HomePage').then((module) => ({ default: module.HomePage })));
 const ShopPage = lazy(() => import('@/pages/ShopPage').then((module) => ({ default: module.ShopPage })));
@@ -69,7 +70,7 @@ function AppLayout() {
     <div className="flex min-h-screen min-w-0 flex-col bg-[#F7F4ED] text-[#202B2A]">
       {showStoreChrome && <Navbar />}
       <main className="min-w-0 flex-1">
-        <Suspense fallback={<div className="mx-auto min-h-[50vh] w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8" aria-label="Loading page"><div className="h-64 animate-pulse rounded-xl bg-[#E9E3D8]" /></div>}>
+        <Suspense fallback={<PageLoadingSkeleton dashboard={isAdminOrVendorPage} />}>
         <Routes>
             {/* Public Customer Storefront */}
             <Route path="/" element={<HomePage />} />
