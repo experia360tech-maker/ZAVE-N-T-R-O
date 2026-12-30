@@ -115,7 +115,7 @@ export function HomePage() {
         subtitle: 'Curated fashion for modern wardrobes — from everyday essentials to statement pieces.',
         cta_text: 'Shop New Arrivals',
         cta_link: '/shop?sort=newest',
-        image_url: `${import.meta.env.BASE_URL}images/madora-home-hero.png`,
+        image_url: `${import.meta.env.BASE_URL}images/madora-home-hero.jpg?v=1`,
         placement: 'hero',
         display_order: 0,
       };
@@ -147,7 +147,7 @@ export function HomePage() {
             </div>}
           </div>
           <div className="relative min-h-[250px] overflow-hidden bg-[#E1D5C5] lg:min-h-full">
-            <img src={currentHero.image_url} alt={currentHero.title} className="absolute inset-0 h-full w-full object-cover" />
+            <img src={currentHero.image_url} alt={currentHero.title} fetchPriority="high" decoding="async" width="1672" height="941" className="absolute inset-0 h-full w-full object-cover" />
             {hasLiveHero && heroBanners.length > 1 && <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between px-4">
               <button type="button" onClick={() => moveHero(-1)} aria-label="Previous campaign" className="grid h-10 w-10 place-items-center rounded-full bg-white/90 text-[#123C3A] shadow"><ArrowLeft className="h-4 w-4" /></button>
               <button type="button" onClick={() => moveHero(1)} aria-label="Next campaign" className="grid h-10 w-10 place-items-center rounded-full bg-white/90 text-[#123C3A] shadow"><ArrowRight className="h-4 w-4" /></button>

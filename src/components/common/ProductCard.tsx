@@ -145,6 +145,7 @@ export const ProductCard = memo(function ProductCard({ product, viewMode = 'grid
             alt={product.name}
             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
             loading="lazy"
+            decoding="async"
           />
         ) : <span aria-label={`${product.name} product image`} role="img" className="absolute inset-0 block" style={fallbackImage} />}
         <div className="absolute left-3 top-3 flex flex-col gap-1.5">

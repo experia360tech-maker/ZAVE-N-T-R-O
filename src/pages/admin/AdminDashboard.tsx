@@ -12,6 +12,7 @@ import { exportToCSV, formatINR, slugify } from '@/lib/format';
 import { addToast } from '@/store/slices/uiSlice';
 import { signOutUser } from '@/store/slices/authSlice';
 import type { Subcategory } from '@/types/database';
+import { invalidatePublicCatalogCache } from '@/lib/catalogApi';
 
 type AdminTab =
   | 'overview'
@@ -232,6 +233,7 @@ export function AdminDashboard() {
     }
     setProducts((prev) => prev.map((product) => product.id === productId ? { ...product, ...data } : product));
     setProductReject(null);
+    invalidatePublicCatalogCache('products');
     dispatch(addToast({ title: `Product ${status}`, type: 'success' }));
   };
 
@@ -571,8 +573,10 @@ export function AdminDashboard() {
                         <td className="p-3">
                           <button
                             onClick={async () => {
-                              await supabase.from('products').update({ is_featured: !p.is_featured }).eq('id', p.id);
+                              const { error } = await supabase.from('products').update({ is_featured: !p.is_featured }).eq('id', p.id);
+                              if (error) { dispatch(addToast({ title: error.message, type: 'error' })); return; }
                               setProducts((prev) => prev.map((x) => (x.id === p.id ? { ...x, is_featured: !p.is_featured } : x)));
+                              invalidatePublicCatalogCache('products');
                             }}
                             className="text-xs font-semibold text-[#123C3A] underline"
                           >
@@ -591,6 +595,7 @@ export function AdminDashboard() {
                                 const { error } = await supabase.from('products').delete().eq('id', p.id);
                                 if (error) { dispatch(addToast({ title: error.message, type: 'error' })); return; }
                               setProducts((prev) => prev.filter((x) => x.id !== p.id));
+                              invalidatePublicCatalogCache('products');
                             }}
                             className="text-xs text-[#B95D50]"
                           >
@@ -750,6 +755,7 @@ export function AdminDashboard() {
                   }
                   if (editingCategoryId) setCategories((prev) => prev.map((category) => category.id === editingCategoryId ? result.data : category));
                   else setCategories((prev) => [...prev, result.data]);
+                  invalidatePublicCatalogCache('categories');
                   if (result.data) {
                     setEditingCategoryId(null);
                     setNewCat({ name: '', description: '', image_url: '', commission_rate: '12' });
@@ -770,8 +776,10 @@ export function AdminDashboard() {
                     <span><strong>{c.name}</strong> ({c.commission_rate ?? 12}% commission)</span>
                     <button
                       onClick={async () => {
-                        await supabase.from('categories').update({ is_visible: !c.is_visible }).eq('id', c.id);
+                        const { error } = await supabase.from('categories').update({ is_visible: !c.is_visible }).eq('id', c.id);
+                        if (error) { dispatch(addToast({ title: error.message, type: 'error' })); return; }
                         setCategories((prev) => prev.map((x) => (x.id === c.id ? { ...x, is_visible: !c.is_visible } : x)));
+                        invalidatePublicCatalogCache('categories');
                       }}
                       className="text-xs font-semibold text-[#123C3A] underline"
                     >
@@ -787,7 +795,10 @@ export function AdminDashboard() {
                       if ((productCount ?? 0) > 0 || (childCount ?? 0) > 0) { dispatch(addToast({ title: 'This category has products or subcategories. Hide it instead of deleting it.', type: 'error' })); return; }
                       if (!window.confirm(`Delete category ${c.name}?`)) return;
                       const { error } = await supabase.from('categories').delete().eq('id', c.id);
-                      if (error) dispatch(addToast({ title: error.message, type: 'error' })); else setCategories((prev) => prev.filter((category) => category.id !== c.id));
+                      if (error) dispatch(addToast({ title: error.message, type: 'error' })); else {
+                        setCategories((prev) => prev.filter((category) => category.id !== c.id));
+                        invalidatePublicCatalogCache('categories');
+                      }
                     }} className="ml-3 text-xs text-[#B95D50] underline">Delete</button>
                   </div>
                 ))}

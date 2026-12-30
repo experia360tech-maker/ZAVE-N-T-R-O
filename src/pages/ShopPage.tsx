@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { LayoutGrid, List, SlidersHorizontal, Search, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -25,6 +25,7 @@ export function ShopPage() {
 
   // Filter states
   const [query, setQuery] = useState(searchParams.get('q') ?? '');
+  const deferredQuery = useDeferredValue(query);
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') ?? '');
   const [selectedBrand, setSelectedBrand] = useState(searchParams.get('brand') ?? '');
   const [selectedVendor, setSelectedVendor] = useState(searchParams.get('vendor') ?? '');
@@ -110,8 +111,8 @@ export function ShopPage() {
     return products
       .filter((p) => {
         const activePrice = p.sale_price ?? p.price;
-        if (query.trim()) {
-          const q = query.toLowerCase();
+        if (deferredQuery.trim()) {
+          const q = deferredQuery.toLowerCase();
           const match =
             p.name.toLowerCase().includes(q) ||
             p.description.toLowerCase().includes(q) ||
@@ -155,7 +156,7 @@ export function ShopPage() {
   }, [
     products,
     categories,
-    query,
+    deferredQuery,
     selectedCategory,
     selectedBrand,
     selectedVendor,

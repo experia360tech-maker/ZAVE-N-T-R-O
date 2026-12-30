@@ -11,6 +11,7 @@ import { exportToCSV, formatINR, slugify } from '@/lib/format';
 import { addToast } from '@/store/slices/uiSlice';
 import { setStore, signOutUser } from '@/store/slices/authSlice';
 import type { Brand, Category, Product } from '@/types/database';
+import { invalidatePublicCatalogCache } from '@/lib/catalogApi';
 
 export type VendorTab = 'overview' | 'store' | 'products' | 'orders' | 'reviews' | 'earnings' | 'settings';
 
@@ -251,6 +252,7 @@ export function VendorDashboard({ initialTab = 'overview' }: { initialTab?: Vend
       .eq('vendor_id', vendor.id)
       .order('created_at', { ascending: false });
     if (refreshed) setProducts(refreshed as Product[]);
+    invalidatePublicCatalogCache('products');
 
     setProductModalOpen(false);
     setEditingProductId(null);
@@ -552,6 +554,7 @@ export function VendorDashboard({ initialTab = 'overview' }: { initialTab?: Vend
                                 const { error } = await supabase.from('products').delete().eq('id', p.id);
                                 if (error) { dispatch(addToast({ title: error.message, type: 'error' })); return; }
                                 setProducts((prev) => prev.filter((x) => x.id !== p.id));
+                                invalidatePublicCatalogCache('products');
                                 dispatch(addToast({ title: 'Product deleted', type: 'info' }));
                               }}
                               className="text-[#B95D50]"

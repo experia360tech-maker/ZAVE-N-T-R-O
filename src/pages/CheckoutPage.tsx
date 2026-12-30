@@ -15,6 +15,26 @@ declare global {
   }
 }
 
+let razorpayScriptPromise: Promise<boolean> | null = null;
+
+function ensureRazorpayLoaded(): Promise<boolean> {
+  if (window.Razorpay) return Promise.resolve(true);
+  if (razorpayScriptPromise) return razorpayScriptPromise;
+
+  razorpayScriptPromise = new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => {
+      razorpayScriptPromise = null;
+      resolve(false);
+    };
+    document.head.appendChild(script);
+  });
+  return razorpayScriptPromise;
+}
+
 export function CheckoutPage() {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
@@ -105,6 +125,10 @@ export function CheckoutPage() {
       return;
     }
     try {
+      if (paymentMethod === 'razorpay' && !(await ensureRazorpayLoaded())) {
+        throw new Error('Razorpay could not be loaded. Please try again or choose Cash on Delivery.');
+      }
+
       // 1. Server-side validation & multi-vendor order creation via Edge Function
       const { data: orderRes, error: orderErr } = await supabase.functions.invoke('create-order', {
         body: {

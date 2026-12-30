@@ -1,8 +1,19 @@
 import type { Category, Product, ProductImage, Store } from '@/types/database';
 import { apiBaseUrl } from '@/lib/apiBase';
 
-const PUBLIC_CATALOG_TTL_MS = 30_000;
-const catalogRequests = new Map<string, { expiresAt: number; request: Promise<unknown> }>();
+const PUBLIC_CATALOG_TTL_MS: Record<string, number> = {
+  products: 5 * 60_000,
+  categories: 30 * 60_000,
+};
+const catalogRequests = new Map<string, { expiresAt: number | null; request: Promise<unknown> }>();
+
+export function invalidatePublicCatalogCache(resource?: 'products' | 'categories') {
+  if (resource) {
+    catalogRequests.delete(resource);
+    return;
+  }
+  catalogRequests.clear();
+}
 
 interface ApiCategory {
   id: number | string;
@@ -35,7 +46,9 @@ interface ApiProduct {
 
 async function getData<T>(path: string): Promise<T[]> {
   const cached = catalogRequests.get(path);
-  if (cached && cached.expiresAt > Date.now()) return cached.request as Promise<T[]>;
+  if (cached && (cached.expiresAt === null || cached.expiresAt > Date.now())) {
+    return cached.request as Promise<T[]>;
+  }
   if (!apiBaseUrl) throw new Error('VITE_API_URL is not configured.');
   const request = (async () => {
     let response: Response;
@@ -49,11 +62,14 @@ async function getData<T>(path: string): Promise<T[]> {
     if (!Array.isArray(result.data)) throw new Error(`Unexpected catalog response: ${path}`);
     return result.data;
   })();
-  catalogRequests.set(path, { expiresAt: Date.now() + PUBLIC_CATALOG_TTL_MS, request });
+  const entry = { expiresAt: null as number | null, request };
+  catalogRequests.set(path, entry);
   try {
-    return await request;
+    const data = await request;
+    entry.expiresAt = Date.now() + (PUBLIC_CATALOG_TTL_MS[path] ?? 2 * 60_000);
+    return data;
   } catch (error) {
-    catalogRequests.delete(path);
+    if (catalogRequests.get(path) === entry) catalogRequests.delete(path);
     throw error;
   }
 }

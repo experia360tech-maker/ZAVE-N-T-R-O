@@ -1,6 +1,6 @@
 // Bump the version when this public asset changes so Safari and other browsers
 // don't keep showing the pre-fallback placeholder from a cached response.
-const spriteUrl = `${import.meta.env.BASE_URL}images/madora-fashion-fallback-sprite.png?v=2`;
+const spriteUrl = `${import.meta.env.BASE_URL}images/madora-fashion-fallback-sprite.jpg?v=3`;
 
 function imageTileIndex(label: string) {
   const value = label.toLowerCase();
